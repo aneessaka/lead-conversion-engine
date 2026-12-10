@@ -1,0 +1,715 @@
+{
+  "id": "LCE06onboarding0",
+  "name": "LCE-06 Client Onboarding",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lce/admin/onboard",
+        "options": {},
+        "responseMode": "responseNode"
+      },
+      "id": "e14141fe-7817-56bd-8a9c-b7a2a0f81ce8",
+      "name": "Onboard Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "0acc6480-b554-59ff-a605-0ffcb9a995ce"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nreturn [{ json: { location_id: String((raw.body || {}).location_id || ''), profile: raw.body || {}, admin_key: String((raw.headers || {})['x-lce-admin-key'] || '') } }];\n"
+      },
+      "id": "a9ac5ba0-307b-579f-9cd8-aaca4f8ace8a",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT $1::text AS requested,\n       (SELECT jsonb_object_agg(key, value) FROM lce.settings) AS settings,\n       (SELECT to_jsonb(c) FROM lce.clients c\n         WHERE c.location_id = $1 OR c.client_slug = $1\n         LIMIT 1) AS client",
+        "options": {
+          "queryReplacement": "={{ [ $json.location_id ] }}"
+        }
+      },
+      "id": "93203b4e-acb1-5387-830c-c515f516a6e6",
+      "name": "Load Settings",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const n = $('Normalize').first().json;\nconst row = $input.first().json;\nconst settings = row.settings || {};\nconst p = n.profile;\nconst fail = (code, error) => [{ json: { route: 1, status_code: code, response: { ok: false, error } } }];\nif (!n.admin_key || n.admin_key !== settings.admin_key) return fail(401, 'invalid x-lce-admin-key');\nconst required = ['location_id', 'ghl_token', 'client_slug', 'business_name', 'industry', 'timezone', 'business_context'];\nconst missing = required.filter((k) => !p[k] || String(p[k]).startsWith('PASTE_') || String(p[k]).startsWith('pit-PASTE'));\nif (missing.length) return fail(400, 'missing or placeholder fields: ' + missing.join(', '));\nif (!/^[a-z0-9-]{3,40}$/.test(p.client_slug)) return fail(400, 'client_slug must be lowercase letters, numbers and dashes');\ntry { new Date().toLocaleString('en-AU', { timeZone: p.timezone }); } catch (e) { return fail(400, 'invalid timezone ' + p.timezone); }\nconst ctx = { location_id: p.location_id, token: p.ghl_token, base: settings.ghl_api_base, ver: settings.ghl_version,\n  ver_conv: settings.ghl_version_conversations, ver_cal: settings.ghl_version_calendars };\nreturn [{ json: { route: 0, ctx, profile: p, existing: !!row.client } }];\n"
+      },
+      "id": "c74b824b-5d26-5ced-8deb-9998aceca3d2",
+      "name": "Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.route }}"
+      },
+      "id": "933d8dd2-3cb7-5fc1-9def-e3509afc3764",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/locations/{{ $('Gate').first().json.ctx.location_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "a94411ed-9d6c-5853-83d5-aecc9818f264",
+      "name": "GHL Get Location",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/opportunities/pipelines?locationId={{ $('Gate').first().json.ctx.location_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "776c5a65-1311-569e-8629-775d8cc5b3f3",
+      "name": "GHL Get Pipelines",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/locations/{{ $('Gate').first().json.ctx.location_id }}/customFields",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "97fc971c-af00-550e-bd39-ba16ffee428d",
+      "name": "GHL Get Custom Fields",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/locations/{{ $('Gate').first().json.ctx.location_id }}/customValues",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "fdb16183-f710-57d5-821d-754400253058",
+      "name": "GHL Get Custom Values",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/calendars/?locationId={{ $('Gate').first().json.ctx.location_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver_cal }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "f48e67c7-a0de-5ccc-adf5-afe044baba7f",
+      "name": "GHL Get Calendars",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/users/?locationId={{ $('Gate').first().json.ctx.location_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "79389930-ee86-5d46-b000-49bc0ba67cfd",
+      "name": "GHL Get Users",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const g = $('Gate').first().json;\nconst p = g.profile;\nconst res = (name) => { try { return $(name).first().json; } catch (e) { return { statusCode: 0, body: {} }; } };\nconst ok = (r) => r.statusCode >= 200 && r.statusCode < 300;\nconst norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');\nconst checks = [];\nconst add = (item, pass, detail, critical = true) => checks.push({ item, pass: !!pass, critical, detail });\n\nconst loc = res('GHL Get Location');\nadd('Private Integration token works for this sub-account', ok(loc),\n  ok(loc) ? 'Connected to \"' + ((loc.body.location || {}).name || '') + '\"' : 'HTTP ' + loc.statusCode + ' ' + JSON.stringify(loc.body || {}).slice(0, 160));\n\nconst PIPELINE = p.pipeline_name || 'LCE Lead Conversion';\nconst STAGES = {\"new_lead\": \"New Lead\", \"contacted\": \"Contacted\", \"engaged\": \"Engaged\", \"qualified\": \"Qualified\", \"booked\": \"Booked\", \"no_show\": \"No-Show\", \"assessed\": \"Assessed\", \"quote_sent\": \"Quote Sent\", \"nurture\": \"Nurture\"};\nconst pipes = (res('GHL Get Pipelines').body || {}).pipelines || [];\nconst pipe = pipes.find((x) => norm(x.name) === norm(PIPELINE));\nadd('Pipeline \"' + PIPELINE + '\" exists', pipe, pipe ? pipe.id : 'Not found. Pipelines seen: ' + pipes.map((x) => x.name).join(', '));\nconst stage_map = {};\nfor (const [k, name] of Object.entries(STAGES)) {\n  const s = ((pipe && pipe.stages) || []).find((x) => norm(x.name) === norm(name));\n  if (s) stage_map[k] = s.id;\n}\nconst missingStages = Object.entries(STAGES).filter(([k]) => !stage_map[k]).map(([, v]) => v);\nadd('All 9 pipeline stages found', pipe && !missingStages.length, missingStages.length ? 'Missing: ' + missingStages.join(', ') : 'ok');\n\nconst KEYS = [\"lce_service_type\", \"lce_enquiry\", \"lce_timeframe\", \"lce_property_type\", \"lce_budget\", \"lce_ai_score\", \"lce_ai_tier\", \"lce_ai_summary\", \"lce_ai_last_intent\", \"lce_ai_last_reply_at\", \"lce_handoff_reason\", \"lce_source_detail\", \"lce_last_service\", \"lce_last_job_date\", \"lce_quote_value\", \"lce_campaign\"];\nconst cfs = (res('GHL Get Custom Fields').body || {}).customFields || [];\nconst custom_field_map = {};\nfor (const key of KEYS) {\n  const f = cfs.find((x) => String(x.fieldKey || '').replace(/^contact\\./, '') === key);\n  if (f) custom_field_map[key] = f.id;\n}\nconst missingFields = KEYS.filter((k) => !custom_field_map[k]);\nadd('All 16 LCE custom fields found', !missingFields.length, missingFields.length ? 'Missing keys: ' + missingFields.join(', ') : 'ok');\n\nconst cvs = (res('GHL Get Custom Values').body || {}).customValues || [];\nconst secretCv = cvs.find((x) => norm(x.name) === norm('LCE Webhook Secret') || /lce_webhook_secret/.test(String(x.fieldKey || '')));\nadd('Custom value \"LCE Webhook Secret\" exists', secretCv, secretCv ? secretCv.id : 'Create it in Settings > Custom Values');\n\nconst cals = (res('GHL Get Calendars').body || {}).calendars || [];\nconst CAL = p.calendar_name || 'LCE Site Assessment';\nconst cal = cals.find((x) => norm(x.name) === norm(CAL));\nadd('Calendar \"' + CAL + '\" exists (AI books into it)', cal, cal ? cal.id : 'Not found. The AI will send the booking link instead.', false);\n\nconst users = (res('GHL Get Users').body || {}).users || [];\nconst hu = p.handoff_user_email ? users.find((u) => String(u.email || '').toLowerCase() === String(p.handoff_user_email).toLowerCase()) : null;\nif (p.handoff_user_email) add('Handoff user ' + p.handoff_user_email + ' found', hu, hu ? hu.id : 'Not found, tasks will be unassigned', false);\n\nconst ready = checks.every((c) => c.pass || !c.critical);\nconst record = {\n  location_id: p.location_id, client_slug: p.client_slug, status: ready ? 'active' : 'paused',\n  business_name: p.business_name, industry: p.industry, timezone: p.timezone, ghl_token: p.ghl_token,\n  ai_enabled: p.ai_enabled !== false, ai_model: p.ai_model || null, ai_agent_name: p.ai_agent_name || 'Sam',\n  owner_name: p.owner_name || null, business_phone: p.business_phone || null, booking_link: p.booking_link || null,\n  service_area: p.service_area || null, business_hours: p.business_hours || 'Mon-Fri 8am-5pm',\n  business_context: p.business_context, qualification_rules: p.qualification_rules || {}, handoff_rules: p.handoff_rules || null,\n  pipeline_id: pipe ? pipe.id : null, stage_map, custom_field_map, calendar_id: cal ? cal.id : null,\n  appointment_minutes: Number(p.appointment_minutes || 60), handoff_user_id: hu ? hu.id : null,\n  default_channel: p.default_channel || 'SMS', dbr_daily_cap: Number(p.dbr_daily_cap || 100), dbr_batch_size: Number(p.dbr_batch_size || 20),\n  outbound_webhook_url: p.outbound_webhook_url || null, rotate_secret: p.rotate_secret === true,\n  onboarding_report: { checks, at: new Date().toISOString() },\n};\n// Custom values the SMS/email templates use. Onboarding fills them from the profile.\nconst CV = { 'LCE Business Name': p.business_name, 'LCE Agent Name': p.ai_agent_name, 'LCE Owner Name': p.owner_name,\n  'LCE Business Phone': p.business_phone, 'LCE Booking Link': p.booking_link, 'LCE Review Link': p.review_link,\n  'LCE Service Area': p.service_area, 'LCE DBR Topic': p.dbr_topic };\nconst cv_updates = [];\nconst cvMissing = [];\nfor (const [name, value] of Object.entries(CV)) {\n  const found = cvs.find((x) => norm(x.name) === norm(name));\n  if (!found) { cvMissing.push(name); continue; }\n  if (value) cv_updates.push({ cv_id: found.id, name, value: String(value) });\n}\nadd('Template custom values exist (LCE Business Name, Agent Name, ...)', !cvMissing.length, cvMissing.length ? 'Missing: ' + cvMissing.join(', ') : 'ok', false);\nreturn [{ json: { record, checks, ready: checks.every((c) => c.pass || !c.critical), secret_cv_id: secretCv ? secretCv.id : null, cv_updates } }];\n"
+      },
+      "id": "e8925ae7-d552-580e-8379-05c6275c9dbd",
+      "name": "Build Client Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO lce.clients AS c (location_id, client_slug, status, business_name, industry, timezone, ghl_token, webhook_secret,\n  ai_enabled, ai_model, ai_agent_name, owner_name, business_phone, booking_link, service_area, business_hours, business_context,\n  qualification_rules, handoff_rules, pipeline_id, stage_map, custom_field_map, calendar_id, appointment_minutes, handoff_user_id,\n  default_channel, dbr_daily_cap, dbr_batch_size, outbound_webhook_url, onboarding_report)\nSELECT x.location_id, x.client_slug, x.status, x.business_name, x.industry, x.timezone, x.ghl_token,\n  md5(random()::text || clock_timestamp()::text || x.location_id),\n  x.ai_enabled, x.ai_model, x.ai_agent_name, x.owner_name, x.business_phone, x.booking_link, x.service_area, x.business_hours,\n  x.business_context, x.qualification_rules, x.handoff_rules, x.pipeline_id, x.stage_map, x.custom_field_map, x.calendar_id,\n  x.appointment_minutes, x.handoff_user_id, x.default_channel, x.dbr_daily_cap, x.dbr_batch_size, x.outbound_webhook_url, x.onboarding_report\nFROM jsonb_to_record($1::jsonb) AS x(location_id text, client_slug text, status text, business_name text, industry text, timezone text,\n  ghl_token text, ai_enabled boolean, ai_model text, ai_agent_name text, owner_name text, business_phone text, booking_link text,\n  service_area text, business_hours text, business_context text, qualification_rules jsonb, handoff_rules text, pipeline_id text,\n  stage_map jsonb, custom_field_map jsonb, calendar_id text, appointment_minutes int, handoff_user_id text, default_channel text,\n  dbr_daily_cap int, dbr_batch_size int, outbound_webhook_url text, onboarding_report jsonb, rotate_secret boolean)\nON CONFLICT (location_id) DO UPDATE SET\n  client_slug = EXCLUDED.client_slug, status = EXCLUDED.status, business_name = EXCLUDED.business_name, industry = EXCLUDED.industry,\n  timezone = EXCLUDED.timezone, ghl_token = EXCLUDED.ghl_token,\n  webhook_secret = CASE WHEN ($1::jsonb ->> 'rotate_secret')::boolean IS TRUE THEN EXCLUDED.webhook_secret ELSE c.webhook_secret END,\n  ai_enabled = EXCLUDED.ai_enabled, ai_model = EXCLUDED.ai_model, ai_agent_name = EXCLUDED.ai_agent_name, owner_name = EXCLUDED.owner_name,\n  business_phone = EXCLUDED.business_phone, booking_link = EXCLUDED.booking_link, service_area = EXCLUDED.service_area,\n  business_hours = EXCLUDED.business_hours, business_context = EXCLUDED.business_context, qualification_rules = EXCLUDED.qualification_rules,\n  handoff_rules = EXCLUDED.handoff_rules, pipeline_id = EXCLUDED.pipeline_id, stage_map = EXCLUDED.stage_map,\n  custom_field_map = EXCLUDED.custom_field_map, calendar_id = EXCLUDED.calendar_id, appointment_minutes = EXCLUDED.appointment_minutes,\n  handoff_user_id = EXCLUDED.handoff_user_id, default_channel = EXCLUDED.default_channel, dbr_daily_cap = EXCLUDED.dbr_daily_cap,\n  dbr_batch_size = EXCLUDED.dbr_batch_size, outbound_webhook_url = EXCLUDED.outbound_webhook_url,\n  onboarding_report = EXCLUDED.onboarding_report, updated_at = now()\nRETURNING location_id, client_slug, status, webhook_secret",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json.record) ] }}"
+        }
+      },
+      "id": "58217723-8265-5817-b1ce-3e74deb5018f",
+      "name": "Save Client",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2880,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $('Build Client Config').first().json;\nconst saved = $('Save Client').first().json;\nconst items = (b.cv_updates || []).slice();\nif (b.secret_cv_id) items.unshift({ cv_id: b.secret_cv_id, name: 'LCE Webhook Secret', value: saved.webhook_secret });\nif (!items.length) return [{ json: { skip: true } }];\nreturn items.map((x) => ({ json: x }));\n"
+      },
+      "id": "54501c0d-9bf7-5fa6-a05e-59e7ff1d3d1c",
+      "name": "Custom Value Updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.skip ? 1 : 0 }}"
+      },
+      "id": "8a13e85b-ebcc-5d08-9c1a-abca69a3ccdc",
+      "name": "Anything To Write?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Gate').first().json.ctx.base }}/locations/{{ $('Gate').first().json.ctx.location_id }}/customValues/{{ $json.cv_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.name, value: $json.value }) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "78243130-c705-5522-af07-aec41b7f32de",
+      "name": "GHL Set Custom Values",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3600,
+        -160.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $('Build Client Config').first().json;\nconst saved = $('Save Client').first().json;\nlet results = [];\ntry { results = $('GHL Set Custom Values').all().map((it, i) => ({ name: $('Custom Value Updates').all()[i].json.name, ok: it.json.statusCode >= 200 && it.json.statusCode < 300 })); } catch (e) { results = []; }\nconst secretWritten = results.some((r) => r.name === 'LCE Webhook Secret' && r.ok);\nconst others = results.filter((r) => r.name !== 'LCE Webhook Secret');\nconst checks = b.checks.concat([\n  { item: 'Webhook secret written to GHL custom value', pass: secretWritten, critical: true,\n    detail: secretWritten ? 'ok' : 'Could not write it. Paste this into Settings > Custom Values > LCE Webhook Secret: ' + saved.webhook_secret },\n  { item: 'Template custom values filled from the profile', pass: others.every((r) => r.ok), critical: false,\n    detail: others.length ? others.map((r) => r.name + (r.ok ? ' ok' : ' FAILED')).join(', ') : 'nothing to fill' },\n]);\nconst ready = checks.every((c) => c.pass || !c.critical);\nconst next = ready\n  ? ['Client is ACTIVE.', 'Send a test lead: scripts\\\\send-test-lead.ps1 -Client ' + saved.client_slug + ' -Phone <your mobile> -Email <your email>',\n     'Reply to the message and watch the LCE-03 execution in n8n.']\n  : ['Client saved as PAUSED. Fix the failed checks in GHL and run onboarding again (it is safe to re-run).'];\nreturn [{ json: { status_code: 200, response: { ok: ready, client: saved.client_slug, location_id: saved.location_id,\n  status: ready ? saved.status : 'paused', checks, next_steps: next } } }];\n"
+      },
+      "id": "74d968a9-a66b-5097-8a09-a5a7cc41d8b4",
+      "name": "Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3840,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": "={{ $json.status_code || 200 }}"
+        }
+      },
+      "id": "6c599ab9-7914-5c57-a4b9-125b7a98e42c",
+      "name": "Respond Report",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4080,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": "={{ $json.status_code || 200 }}"
+        }
+      },
+      "id": "d55b363d-f74d-50c7-b8f7-2796cb825828",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        300.0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## LCE-06 Client Onboarding (the 10-minute onboarding)\nPOST `/webhook/lce/admin/onboard` with header `x-lce-admin-key` and the client profile JSON (see `config/clients/*.json`).\nFinds the LCE pipeline + 9 stages, 16 custom fields, the calendar and the handoff user by name, saves everything to `lce.clients`, generates the client's webhook secret and writes it plus the template custom values (business name, agent name, booking link...) into GHL.\nSafe to re-run. Returns a pass/fail checklist.",
+        "height": 220,
+        "width": 760
+      },
+      "id": "d0412311-fb14-57c0-9769-e343326d0fed",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -360.0
+      ]
+    }
+  ],
+  "connections": {
+    "Onboard Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "Load Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Settings": {
+      "main": [
+        [
+          {
+            "node": "Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "GHL Get Location",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Get Location": {
+      "main": [
+        [
+          {
+            "node": "GHL Get Pipelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Get Pipelines": {
+      "main": [
+        [
+          {
+            "node": "GHL Get Custom Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Get Custom Fields": {
+      "main": [
+        [
+          {
+            "node": "GHL Get Custom Values",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Get Custom Values": {
+      "main": [
+        [
+          {
+            "node": "GHL Get Calendars",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Get Calendars": {
+      "main": [
+        [
+          {
+            "node": "GHL Get Users",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Get Users": {
+      "main": [
+        [
+          {
+            "node": "Build Client Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Client Config": {
+      "main": [
+        [
+          {
+            "node": "Save Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Client": {
+      "main": [
+        [
+          {
+            "node": "Custom Value Updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Custom Value Updates": {
+      "main": [
+        [
+          {
+            "node": "Anything To Write?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything To Write?": {
+      "main": [
+        [
+          {
+            "node": "GHL Set Custom Values",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Set Custom Values": {
+      "main": [
+        [
+          {
+            "node": "Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report": {
+      "main": [
+        [
+          {
+            "node": "Respond Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "LCE99errorHandlr"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "lce": {
+      "description": "Admin endpoint: takes a client profile + Private Integration token, discovers pipeline/stage/field/calendar IDs in the sub-account, saves the client config, writes the webhook secret into GHL and returns a checklist."
+    }
+  },
+  "active": false,
+  "tags": []
+}

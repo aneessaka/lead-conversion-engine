@@ -1,0 +1,399 @@
+{
+  "id": "LCE05bDbrRelease",
+  "name": "LCE-05b DBR Release",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "id": "7dbfc4a6-b895-5442-861d-e4761519af32",
+      "name": "Every 30 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lce/admin/dbr-release-now",
+        "options": {}
+      },
+      "id": "82d9656e-abb7-56b1-968f-ac4b2820c847",
+      "name": "Release Now Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "64712abd-4190-50e5-81b4-68ea6068f2b6"
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = $input.first().json;\nif (j.body !== undefined || j.headers !== undefined) {\n  const b = j.body || {};\n  return [{ json: { source: 'webhook', force: b.force === true || b.force === 'true', only_loc: String(b.client || b.location_id || ''),\n    key: String((j.headers || {})['x-lce-admin-key'] || '') } }];\n}\nreturn [{ json: { source: 'schedule', force: false, only_loc: '', key: '' } }];\n"
+      },
+      "id": "ab38d07e-fee7-5c56-9a75-777459e2436a",
+      "name": "Trigger Info",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH params AS (\n  SELECT $1::boolean AS force, nullif($2::text, '') AS only_loc, $3::text AS key, $4::text AS source\n), auth AS (\n  SELECT (p.source = 'schedule' OR p.key = (SELECT value FROM lce.settings WHERE key = 'admin_key')) AS ok FROM params p\n), eligible AS (\n  SELECT c.location_id, c.dbr_batch_size, c.dbr_daily_cap,\n         (SELECT count(*) FROM lce.dbr_queue q\n           WHERE q.location_id = c.location_id AND q.status = 'released'\n             AND q.released_at >= (date_trunc('day', now() AT TIME ZONE c.timezone) AT TIME ZONE c.timezone)) AS released_today\n  FROM lce.clients c CROSS JOIN params p CROSS JOIN auth a\n  WHERE a.ok AND c.status = 'active'\n    AND (p.only_loc IS NULL OR c.location_id = p.only_loc OR c.client_slug = p.only_loc)\n    AND (\n      p.force\n      OR (extract(isodow FROM now() AT TIME ZONE c.timezone) BETWEEN 1 AND 5\n          AND (now() AT TIME ZONE c.timezone)::time BETWEEN time '09:30' AND time '17:00')\n      OR (extract(isodow FROM now() AT TIME ZONE c.timezone) = 6\n          AND (now() AT TIME ZONE c.timezone)::time BETWEEN time '10:00' AND time '13:00')\n    )\n), picked AS (\n  SELECT q.id\n  FROM eligible e\n  CROSS JOIN LATERAL (\n    SELECT id FROM lce.dbr_queue q\n    WHERE q.location_id = e.location_id AND q.status = 'pending'\n    ORDER BY id\n    LIMIT greatest(0, least(e.dbr_batch_size, e.dbr_daily_cap - e.released_today))\n    FOR UPDATE SKIP LOCKED\n  ) q\n), upd AS (\n  UPDATE lce.dbr_queue q SET status = 'released', released_at = now()\n  FROM picked WHERE q.id = picked.id\n  RETURNING q.*\n)\nSELECT upd.id AS queue_id, upd.location_id, upd.batch_label, upd.first_name, upd.last_name, upd.phone, upd.email,\n       upd.suburb, upd.postcode, upd.last_service, upd.last_job_date, upd.quote_value,\n       c.ghl_token, c.custom_field_map, s.ghl_api_base, s.ghl_version, s.ghl_cf_value_key\nFROM upd\nJOIN lce.clients c USING (location_id)\nCROSS JOIN (SELECT max(value) FILTER (WHERE key = 'ghl_api_base') AS ghl_api_base,\n                   max(value) FILTER (WHERE key = 'ghl_version') AS ghl_version,\n                   max(value) FILTER (WHERE key = 'ghl_cf_value_key') AS ghl_cf_value_key FROM lce.settings) s",
+        "options": {
+          "queryReplacement": "={{ [ $json.force, $json.only_loc, $json.key, $json.source ] }}"
+        }
+      },
+      "id": "ef29f1a2-eb11-5e6f-90e0-07e460be261b",
+      "name": "Claim Batch",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        100.0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((it) => {\n  const r = it.json;\n  const map = r.custom_field_map || {};\n  const cf = [];\n  const VK = r.ghl_cf_value_key || 'field_value';\n  const add = (k, v) => { if (map[k] && v) cf.push({ id: map[k], [VK]: String(v) }); };\n  add('lce_last_service', r.last_service); add('lce_last_job_date', r.last_job_date);\n  add('lce_quote_value', r.quote_value); add('lce_campaign', 'dbr');\n  const body = { locationId: r.location_id, country: 'AU', source: 'LCE Reactivation ' + r.batch_label, customFields: cf };\n  if (r.first_name) body.firstName = r.first_name;\n  if (r.last_name) body.lastName = r.last_name;\n  if (r.phone) body.phone = r.phone;\n  if (r.email) body.email = r.email;\n  if (r.suburb) body.city = r.suburb;\n  if (r.postcode) body.postalCode = r.postcode;\n  return { json: { queue_id: r.queue_id, base: r.ghl_api_base, ver: r.ghl_version, token: r.ghl_token,\n    tags: ['lce-dbr', ('lce-dbr-' + r.batch_label).slice(0, 40)], body } };\n});\n"
+      },
+      "id": "8dbf6cd5-f428-52e6-b198-f580db1be111",
+      "name": "Build Upsert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.base }}/contacts/upsert",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $json.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          },
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "id": "a808b707-e322-5413-8b30-909d7482497f",
+      "name": "GHL Upsert Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        100.0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const built = $('Build Upsert').all();\nreturn $input.all().map((it, i) => {\n  const res = it.json; const b = built[i].json;\n  const ok = res.statusCode >= 200 && res.statusCode < 300 && res.body && res.body.contact && res.body.contact.id;\n  return { json: { route: ok ? 0 : 1, queue_id: b.queue_id, base: b.base, ver: b.ver, token: b.token, tags: b.tags,\n    contact_id: ok ? res.body.contact.id : null, error: ok ? null : ('HTTP ' + res.statusCode + ' ' + JSON.stringify(res.body || {}).slice(0, 200)) },\n    pairedItem: { item: i } };\n});\n"
+      },
+      "id": "0b1e0d4e-0036-514e-957c-38fc46905d28",
+      "name": "Check Upsert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        100.0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.route }}"
+      },
+      "id": "df702fbb-db2b-5fea-8fce-8ce993ef0cc0",
+      "name": "Upsert OK?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1440,
+        100.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.base }}/contacts/{{ $json.contact_id }}/tags",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $json.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: $json.tags }) }}",
+        "options": {
+          "timeout": 30000,
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "id": "d82b992d-2ebe-5efd-9ee9-cf5181cc195a",
+      "name": "GHL Add DBR Tags",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE lce.dbr_queue SET ghl_contact_id = $1 WHERE id = $2 RETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ $('Check Upsert').item.json.contact_id, $('Check Upsert').item.json.queue_id ] }}"
+        }
+      },
+      "id": "a61acec4-8a19-51ea-8615-2b1e1a3f1245",
+      "name": "Mark Released",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1920,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE lce.dbr_queue SET status = 'error', skip_reason = $1 WHERE id = $2 RETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ $json.error, $json.queue_id ] }}"
+        }
+      },
+      "id": "502daa8c-9f1c-5c42-90ff-1648538648dc",
+      "name": "Mark Error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1680,
+        240.0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## LCE-05b DBR Release\nSchedule: every 30 min. Releases only Mon-Fri 9:30-17:00 and Sat 10:00-13:00 in each client's own time zone, max `dbr_batch_size` per run and `dbr_daily_cap` per day.\nManual: POST `/webhook/lce/admin/dbr-release-now` with `x-lce-admin-key` and `{ \"client\": \"sunpeak-solar\", \"force\": true }` (force ignores the time window, not the daily cap).\nEach contact is upserted and tagged **lce-dbr**, which starts GHL **WF08 Database Reactivation**.",
+        "height": 230,
+        "width": 760
+      },
+      "id": "d645e5e6-8ad5-5705-9bb2-5f8110a26991",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -320.0
+      ]
+    }
+  ],
+  "connections": {
+    "Every 30 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Trigger Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release Now Webhook": {
+      "main": [
+        [
+          {
+            "node": "Trigger Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Info": {
+      "main": [
+        [
+          {
+            "node": "Claim Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Batch": {
+      "main": [
+        [
+          {
+            "node": "Build Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Upsert": {
+      "main": [
+        [
+          {
+            "node": "GHL Upsert Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Upsert Contact": {
+      "main": [
+        [
+          {
+            "node": "Check Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Upsert": {
+      "main": [
+        [
+          {
+            "node": "Upsert OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert OK?": {
+      "main": [
+        [
+          {
+            "node": "GHL Add DBR Tags",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Add DBR Tags": {
+      "main": [
+        [
+          {
+            "node": "Mark Released",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "LCE99errorHandlr"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "lce": {
+      "description": "Every 30 minutes in business hours (client time zone) releases the next small batch of the reactivation queue to GHL, respecting each client's daily cap."
+    }
+  },
+  "active": false,
+  "tags": []
+}

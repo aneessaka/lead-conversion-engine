@@ -1,0 +1,123 @@
+first_name,last_name,phone,email,suburb,postcode,last_service,last_job_date,quote_value,status,notes
+Jack,Roberts,+61 491 570 100,,Willetton,6155,Battery enquiry - no quote issued,2024-10-26,,enquiry_no_quote,
+Brett,Haddad,0491 570 101,brett.haddad1@example.com,Ellenbrook,6069,Panel clean + system health check,2025-11-15,,past_customer,Owns an investment property too
+Tegan,Kumar,0491 570 102,tegan.kumar2@example.com,Subiaco,6008,Quoted battery add-on - did not proceed,2024-04-24,10200,quoted_not_won,"Works FIFO, 2 weeks on / 1 off"
+Chloe,Zhang,+61 491 570 103,chloe.zhang3@example.com,Scarborough,6019,Quoted 10kW solar + battery - did not proceed,2024-06-26,23500,quoted_not_won,Asked to call after 5pm
+Noah,Li,0491 570 104,noah.li4@example.com,Clarkson,6030,Installed 5kW solar (no battery),2024-10-16,,past_customer,Referred by a neighbour
+Shane,Santos,0491 570 105,,Wanneroo,6065,Quoted battery add-on - did not proceed,2023-01-27,13400,quoted_not_won,DNC - asked not to be contacted
+Nikos,Nikolaidis,+61 491 570 106,nikos.nikolaidis6@example.com,Applecross,6153,EV charger enquiry - no quote issued,2021-09-09,,enquiry_no_quote,
+Mei,Mitchell,0491 570 107,mei.mitchell7@example.com,Atwell,6164,EV charger enquiry - no quote issued,2024-04-28,,enquiry_no_quote,
+Karen,Jones,0491 570 108,karen.jones8@example.com,Butler,6036,Installed 5kW solar (no battery),2025-10-10,,past_customer,"Has a dog, use side gate"
+William,Martin,+61 491 570 109,william.martin9@example.com,Clarkson,6030,Battery enquiry - no quote issued,2021-01-10,,enquiry_no_quote,"Has a dog, use side gate"
+Oliver,Papadopoulos,0491 570 110,,Byford,6122,Panel clean + system health check,2024-08-07,,past_customer,Referred by a neighbour
+Leanne,Chen,0491 570 111,leanne.chen11@example.com,Subiaco,6008,Quoted 6.6kW solar - did not proceed,2024-12-17,8890,quoted_not_won,"Has a dog, use side gate"
+Eleni,Jones,+61 491 570 112,eleni.jones12@example.com,Rockingham,6168,Installed 5kW solar (no battery),2023-06-25,,past_customer,"Has a dog, use side gate"
+Ava,Ryan,0491 570 113,ava.ryan13@example.com,Joondalup,6027,Battery enquiry - no quote issued,2023-01-04,,enquiry_no_quote,"Works FIFO, 2 weeks on / 1 off"
+Layla,Le,0491 570 114,layla.le14@example.com,Applecross,6153,Quoted 10kW solar + battery - did not proceed,2024-12-05,18200,quoted_not_won,"Price was the main objection, said ""too dear"""
+Nikos,Harris,+61 491 570 115,,Joondalup,6027,Installed 6.6kW solar (no battery),2024-06-26,,past_customer,
+Sarah,Williams,0491 570 116,sarah.williams16@example.com,Atwell,6164,Quoted 10kW solar + battery - did not proceed,2022-10-22,20800,quoted_not_won,Owns an investment property too
+Oliver,Johnson,0491 570 117,oliver.johnson17@example.com,Fremantle,6160,Quoted 6.6kW solar - did not proceed,2024-05-01,9090,unsubscribed,Referred by a neighbour
+Lucas,Johnson,+61 491 570 118,lucas.johnson18@example.com,Clarkson,6030,EV charger enquiry - no quote issued,2023-07-12,,enquiry_no_quote,Referred by a neighbour
+James,Wright,0491 570 119,james.wright19@example.com,Clarkson,6030,Quoted 6.6kW solar - did not proceed,2023-06-08,8790,quoted_not_won,Asked to call after 5pm
+Hamish,White,0491 570 120,,Applecross,6153,Quoted battery add-on - did not proceed,2022-02-06,13000,quoted_not_won,"Price was the main objection, said ""too dear"""
+Layla,Taylor,+61 491 570 121,layla.taylor21@example.com,Ellenbrook,6069,EV charger enquiry - no quote issued,2024-05-10,,enquiry_no_quote,"Has a dog, use side gate"
+Ethan,Thompson,0491 570 122,ethan.thompson22@example.com,Joondalup,6027,Quoted 6.6kW solar - did not proceed,2024-01-05,9790,quoted_not_won,Prefers text
+William,Stewart,,,Morley,6062,EV charger enquiry - no quote issued,2023-12-09,,enquiry_no_quote,"Has a dog, use side gate"
+Charlotte,Thompson,+61 491 570 124,charlotte.thompson24@example.com,Armadale,6112,Installed 5kW solar (no battery),2023-04-16,,past_customer,"Has a dog, use side gate"
+Hamish,Walsh,0491 570 125,,Kalamunda,6076,Installed 5kW solar (no battery),2021-07-08,,past_customer,
+Ethan,Young,0491 570 126,ethan.young26@example.com,Morley,6062,Installed 5kW solar (no battery),2025-12-04,,past_customer,"Price was the main objection, said ""too dear"""
+Linh,Russo,+61 491 570 127,linh.russo27@example.com,Willetton,6155,EV charger enquiry - no quote issued,2023-11-15,,enquiry_no_quote,Prefers text
+Chloe,Wang,0491 570 128,chloe.wang28@example.com,Byford,6122,Quoted 10kW solar + battery - did not proceed,2024-02-14,17500,quoted_not_won,Owns an investment property too
+Layla,Singh,0491 570 129,layla.singh29@example.com,Duncraig,6023,Quoted battery add-on - did not proceed,2025-01-06,12000,quoted_not_won,Referred by a neighbour
+Lucas,Jones,+61 491 570 130,,Morley,6062,Battery enquiry - no quote issued,2024-09-22,,enquiry_no_quote,"Price was the main objection, said ""too dear"""
+Kylie,Clarke,0491 570 131,kylie.clarke31@example.com,Fremantle,6160,Quoted 10kW solar + battery - did not proceed,2024-09-24,23000,quoted_not_won,
+William,King,0491 570 132,william.king32@example.com,Wanneroo,6065,Battery enquiry - no quote issued,2024-03-16,,enquiry_no_quote,"Price was the main objection, said ""too dear"""
+Mei,Walsh,+61 491 570 133,mei.walsh33@example.com,Wanneroo,6065,Quoted battery add-on - did not proceed,2022-12-17,14200,quoted_not_won,
+James,Ryan,0491 570 134,james.ryan34@example.com,Willetton,6155,Quoted battery add-on - did not proceed,2023-06-10,10400,quoted_not_won,Prefers text
+Lachlan,Stewart,0491 570 135,,Armadale,6112,Quoted 6.6kW solar - did not proceed,2023-06-28,9590,quoted_not_won,Asked to call after 5pm
+Charlotte,Wilson,+61 491 570 136,charlotte.wilson36@example.com,Subiaco,6008,Installed 6.6kW solar (no battery),2025-09-03,,past_customer,Referred by a neighbour
+Amelia,Chen,0491 570 137,amelia.chen37@example.com,Clarkson,6030,Installed 6.6kW solar (no battery),2021-04-12,,past_customer,
+Noah,Collins,0491 570 138,noah.collins38@example.com,Hillarys,6025,Quoted 6.6kW solar - did not proceed,2023-08-28,8490,quoted_not_won,
+Maria,Young,+61 491 570 139,maria.young39@example.com,Mandurah,6210,EV charger enquiry - no quote issued,2021-07-14,,enquiry_no_quote,"Price was the main objection, said ""too dear"""
+Sienna,Russo,0491 570 140,,Hillarys,6025,Quoted battery add-on - did not proceed,2021-08-03,9900,quoted_not_won,Asked to call after 5pm
+Maria,Smith,12345,not-an-email,Cottesloe,6011,Panel clean + system health check,2022-08-02,,past_customer,
+Lucas,Sharma,+61 491 570 142,lucas.sharma42@example.com,Kalamunda,6076,Installed 5kW solar (no battery),2024-11-11,,past_customer,"Price was the main objection, said ""too dear"""
+Thomas,King,0491 570 143,thomas.king43@example.com,Applecross,6153,Quoted 6.6kW solar - did not proceed,2022-05-11,7990,quoted_not_won,"Works FIFO, 2 weeks on / 1 off"
+Jose,Thompson,0491 570 144,jose.thompson44@example.com,Armadale,6112,Battery enquiry - no quote issued,2024-05-26,,enquiry_no_quote,"Price was the main objection, said ""too dear"""
+Linh,Santos,+61 491 570 145,,Applecross,6153,Quoted battery add-on - did not proceed,2023-06-09,12400,quoted_not_won,Prefers text
+James,Le,0491 570 146,james.le46@example.com,Joondalup,6027,Quoted 6.6kW solar - did not proceed,2023-10-08,9490,quoted_not_won,
+Harrison,Nikolaidis,0491 570 147,harrison.nikolaidis47@example.com,Atwell,6164,Panel clean + system health check,2021-06-27,,past_customer,Prefers text
+Thomas,Baker,+61 491 570 148,thomas.baker48@example.com,Subiaco,6008,Quoted battery add-on - did not proceed,2022-05-23,12200,quoted_not_won,"Works FIFO, 2 weeks on / 1 off"
+Jenny,Smith,0491 570 149,jenny.smith49@example.com,Cottesloe,6011,Installed 6.6kW solar (no battery),2023-03-04,,past_customer,
+David,Taylor,0491 570 150,,Byford,6122,EV charger enquiry - no quote issued,2024-08-13,,enquiry_no_quote,Asked to call after 5pm
+Giulia,Evans,+61 491 570 151,giulia.evans51@example.com,Bayswater,6053,Quoted 10kW solar + battery - did not proceed,2024-10-17,18900,quoted_not_won,Owns an investment property too
+James,Brown,0491 570 152,james.brown52@example.com,Duncraig,6023,Quoted battery add-on - did not proceed,2022-06-07,14000,quoted_not_won,Referred by a neighbour
+Jose,Papadopoulos,0491 570 153,jose.papadopoulos53@example.com,Kalamunda,6076,Installed 6.6kW solar (no battery),2023-10-15,,past_customer,
+Jack,Turner,+61 491 570 154,jack.turner54@example.com,Kalamunda,6076,Panel clean + system health check,2024-03-03,,past_customer,Referred by a neighbour
+Ruby,Ryan,0491 570 155,,Hillarys,6025,Battery enquiry - no quote issued,2022-04-27,,enquiry_no_quote,Referred by a neighbour
+Sienna,Singh,0491 570 156,sienna.singh56@example.com,Mandurah,6210,Quoted 6.6kW solar - did not proceed,2021-03-23,9290,quoted_not_won,
+Linh,O'Brien,+61 491 570 157,linh.obrien57@example.com,Kalamunda,6076,Installed 6.6kW solar (no battery),2024-05-20,,past_customer,Asked to call after 5pm
+Brett,Khoury,0491 570 158,brett.khoury58@example.com,Willetton,6155,Installed 6.6kW solar (no battery),2025-07-12,,past_customer,
+Eleni,Stewart,0491 570 159,eleni.stewart59@example.com,Dianella,6059,Quoted battery add-on - did not proceed,2025-02-06,10900,quoted_not_won,"Works FIFO, 2 weeks on / 1 off"
+Harrison,Jones,+61 491 570 160,,Bayswater,6053,Installed 5kW solar (no battery),2023-09-11,,past_customer,Asked to call after 5pm
+Aroha,Reyes,0491 570 161,aroha.reyes61@example.com,Applecross,6153,Battery enquiry - no quote issued,2023-10-14,,enquiry_no_quote,Prefers text
+Craig,Khoury,0491 570 162,craig.khoury62@example.com,Subiaco,6008,Installed 6.6kW solar (no battery),2024-03-05,,past_customer,Owns an investment property too
+Marco,Harris,+61 491 570 163,marco.harris63@example.com,Midland,6056,Installed 6.6kW solar (no battery),2024-11-27,,past_customer,"Has a dog, use side gate"
+Isla,Williams,0491 570 164,isla.williams64@example.com,Scarborough,6019,Quoted 10kW solar + battery - did not proceed,2025-06-14,21800,quoted_not_won,
+Thomas,Sharma,0491 570 165,,Wanneroo,6065,EV charger enquiry - no quote issued,2023-09-11,,enquiry_no_quote,
+Harrison,Smith,+61 491 570 166,harrison.smith66@example.com,Willetton,6155,Panel clean + system health check,2024-12-22,,past_customer,
+Minh,McDonald,0491 570 167,minh.mcdonald67@example.com,Bayswater,6053,Quoted battery add-on - did not proceed,2023-11-07,11500,quoted_not_won,
+David,Johnson,0491 570 168,david.johnson68@example.com,Applecross,6153,EV charger enquiry - no quote issued,2024-09-12,,enquiry_no_quote,
+Ethan,Campbell,+61 491 570 169,ethan.campbell69@example.com,Armadale,6112,Quoted 10kW solar + battery - did not proceed,2024-08-28,20400,quoted_not_won,Referred by a neighbour
+Ava,Jones,0491 570 170,,Hillarys,6025,Installed 6.6kW solar (no battery),2025-10-26,,past_customer,"Price was the main objection, said ""too dear"""
+Thomas,Singh,0491 570 171,thomas.singh71@example.com,Canning Vale,6155,Installed 5kW solar (no battery),2025-06-08,,past_customer,Owns an investment property too
+Jose,Anderson,+61 491 570 172,jose.anderson72@example.com,Scarborough,6019,Quoted 10kW solar + battery - did not proceed,2025-12-11,24500,quoted_not_won,Owns an investment property too
+Darren,Reyes,0491 570 173,darren.reyes73@example.com,Duncraig,6023,Quoted battery add-on - did not proceed,2022-08-10,14800,quoted_not_won,
+Harper,Scott,0491 570 174,harper.scott74@example.com,Midland,6056,Quoted 6.6kW solar - did not proceed,2025-05-26,9290,quoted_not_won,"Price was the main objection, said ""too dear"""
+Craig,Evans,+61 491 570 175,,Scarborough,6019,EV charger enquiry - no quote issued,2022-03-22,,enquiry_no_quote,"Works FIFO, 2 weeks on / 1 off"
+Maria,Le,0491 570 176,maria.le76@example.com,Rockingham,6168,Panel clean + system health check,2021-01-06,,past_customer,"Price was the main objection, said ""too dear"""
+Ruby,Turner,0491 570 177,ruby.turner77@example.com,Joondalup,6027,Quoted 6.6kW solar - did not proceed,2021-03-25,8690,quoted_not_won,"Price was the main objection, said ""too dear"""
+Lachlan,Evans,+61 491 570 178,lachlan.evans78@example.com,Rockingham,6168,Installed 6.6kW solar (no battery),2023-12-10,,past_customer,Referred by a neighbour
+Marco,Singh,0491 570 179,marco.singh79@example.com,Kalamunda,6076,Installed 6.6kW solar (no battery),2025-09-05,,past_customer,"Price was the main objection, said ""too dear"""
+Marco,Johnson,0491 570 180,,Rockingham,6168,Installed 5kW solar (no battery),2024-06-07,,past_customer,Prefers text
+Nicole,Li,+61 491 570 181,nicole.li81@example.com,Atwell,6164,Panel clean + system health check,2024-04-12,,past_customer,Asked to call after 5pm
+Isla,Papadopoulos,0491 570 182,isla.papadopoulos82@example.com,Wanneroo,6065,Installed 5kW solar (no battery),2025-04-23,,past_customer,
+Mia,Tran,0491 570 183,mia.tran83@example.com,Scarborough,6019,Installed 6.6kW solar (no battery),2023-03-11,,past_customer,Owns an investment property too
+Leanne,Zhang,+61 491 570 184,leanne.zhang84@example.com,Hillarys,6025,EV charger enquiry - no quote issued,2023-04-09,,enquiry_no_quote,Asked to call after 5pm
+Sofia,Reyes,0491 570 185,,Canning Vale,6155,Battery enquiry - no quote issued,2021-04-03,,enquiry_no_quote,Referred by a neighbour
+Craig,Walker,0491 570 186,craig.walker86@example.com,Hillarys,6025,Battery enquiry - no quote issued,2023-08-23,,enquiry_no_quote,Prefers text
+Ahmed,Taylor,+61 491 570 187,ahmed.taylor87@example.com,Applecross,6153,Quoted battery add-on - did not proceed,2023-06-10,11700,quoted_not_won,Referred by a neighbour
+Aroha,Thompson,0491 570 188,aroha.thompson88@example.com,Rockingham,6168,EV charger enquiry - no quote issued,2023-02-28,,enquiry_no_quote,
+Brett,Li,0491 570 189,brett.li89@example.com,Morley,6062,Quoted 10kW solar + battery - did not proceed,2023-07-20,21300,quoted_not_won,Referred by a neighbour
+David,Nguyen,+61 491 570 190,,Rockingham,6168,EV charger enquiry - no quote issued,2022-12-09,,enquiry_no_quote,Asked to call after 5pm
+Eleni,Rossi,0491 570 191,eleni.rossi91@example.com,Willetton,6155,Quoted battery add-on - did not proceed,2021-08-04,11700,quoted_not_won,
+Craig,Robinson,0491 570 192,craig.robinson92@example.com,Clarkson,6030,Installed 6.6kW solar (no battery),2023-03-19,,past_customer,Asked to call after 5pm
+Harrison,Reyes,+61 491 570 193,harrison.reyes93@example.com,Applecross,6153,Battery enquiry - no quote issued,2025-03-27,,enquiry_no_quote,
+Shane,Collins,0491 570 194,shane.collins94@example.com,Baldivis,6171,Installed 6.6kW solar (no battery),2024-03-06,,past_customer,Owns an investment property too
+Sofia,Hall,0491 570 195,,Scarborough,6019,Quoted battery add-on - did not proceed,2021-04-12,13000,quoted_not_won,
+Nicole,Harris,+61 491 570 196,nicole.harris96@example.com,Clarkson,6030,Panel clean + system health check,2025-07-19,,past_customer,
+Joseph,Anderson,0491 570 197,joseph.anderson97@example.com,Ellenbrook,6069,Installed 5kW solar (no battery),2022-03-20,,past_customer,
+Joseph,Ryan,0491 570 198,joseph.ryan98@example.com,Ellenbrook,6069,EV charger enquiry - no quote issued,2021-04-09,,enquiry_no_quote,
+Lucas,Clarke,+61 491 570 199,lucas.clarke99@example.com,Fremantle,6160,Installed 6.6kW solar (no battery),2024-07-15,,past_customer,
+Kylie,Williams,0491 570 200,,Duncraig,6023,EV charger enquiry - no quote issued,2023-05-28,,enquiry_no_quote,
+Sienna,Kelly,0491 570 201,sienna.kelly101@example.com,Scarborough,6019,Quoted 6.6kW solar - did not proceed,2023-09-09,9390,quoted_not_won,"Has a dog, use side gate"
+Ethan,Chen,+61 491 570 202,ethan.chen102@example.com,Baldivis,6171,EV charger enquiry - no quote issued,2023-09-27,,enquiry_no_quote,"Has a dog, use side gate"
+Joseph,Johnson,0491 570 203,joseph.johnson103@example.com,Atwell,6164,Installed 6.6kW solar (no battery),2023-12-02,,past_customer,
+Peter,Brown,0491 570 204,peter.brown104@example.com,Joondalup,6027,EV charger enquiry - no quote issued,2024-11-12,,enquiry_no_quote,Asked to call after 5pm
+Mia,Reyes,+61 491 570 205,,Clarkson,6030,Quoted 10kW solar + battery - did not proceed,2023-11-04,19800,quoted_not_won,Asked to call after 5pm
+Ethan,Wilson,0491 570 206,ethan.wilson106@example.com,Butler,6036,Battery enquiry - no quote issued,2024-05-20,,enquiry_no_quote,"Has a dog, use side gate"
+Liam,Wright,0491 570 207,liam.wright107@example.com,Bayswater,6053,Battery enquiry - no quote issued,2023-12-19,,enquiry_no_quote,"Works FIFO, 2 weeks on / 1 off"
+Jenny,Hall,+61 491 570 208,jenny.hall108@example.com,Baldivis,6171,Quoted battery add-on - did not proceed,2021-04-10,11100,quoted_not_won,Referred by a neighbour
+Mei,Turner,0491 570 209,mei.turner109@example.com,Clarkson,6030,Battery enquiry - no quote issued,2021-04-17,,enquiry_no_quote,"Has a dog, use side gate"
+Shane,Wright,0491 570 210,,Atwell,6164,Quoted battery add-on - did not proceed,2025-08-17,10600,quoted_not_won,"Has a dog, use side gate"
+Arjun,Patel,+61 491 570 211,arjun.patel111@example.com,Morley,6062,Panel clean + system health check,2022-01-04,,past_customer,
+Sienna,Stewart,0491 570 212,sienna.stewart112@example.com,Clarkson,6030,Installed 6.6kW solar (no battery),2022-08-20,,past_customer,Prefers text
+Isla,Murphy,0491 570 213,isla.murphy113@example.com,Rockingham,6168,Quoted 10kW solar + battery - did not proceed,2021-01-24,20400,quoted_not_won,"Has a dog, use side gate"
+Thomas,Evans,+61 491 570 214,thomas.evans114@example.com,Atwell,6164,Quoted 6.6kW solar - did not proceed,2023-03-27,9190,quoted_not_won,Prefers text
+Zoe,Collins,0491 570 215,,Butler,6036,EV charger enquiry - no quote issued,2024-02-06,,enquiry_no_quote,Referred by a neighbour
+Darren,Baker,0491 570 216,darren.baker116@example.com,Kalamunda,6076,Installed 5kW solar (no battery),2025-12-15,,past_customer,Referred by a neighbour
+Ruby,Wilson,+61 491 570 217,ruby.wilson117@example.com,Byford,6122,Panel clean + system health check,2023-02-12,,past_customer,Referred by a neighbour
+Ahmed,Williams,0491 570 218,ahmed.williams118@example.com,Midland,6056,Quoted 6.6kW solar - did not proceed,2023-06-28,9490,quoted_not_won,Owns an investment property too
+Ahmed,Campbell,0491 570 219,ahmed.campbell119@example.com,Willetton,6155,Installed 5kW solar (no battery),2023-12-04,,past_customer,"Has a dog, use side gate"
+Oliver,Papadopoulos,0491 570 110,,Byford,6122,Panel clean + system health check,2024-08-07,,past_customer,Referred by a neighbour
+Harrison,Jones,+61 491 570 160,,Bayswater,6053,Installed 5kW solar (no battery),2023-09-11,,past_customer,Asked to call after 5pm

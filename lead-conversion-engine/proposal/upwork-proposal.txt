@@ -1,0 +1,26 @@
+Hi,
+
+I built a working version of this before applying, so you can judge real work instead of a portfolio.
+
+Demo video (4 min): [PASTE LOOM LINK]
+Architecture: attached image.
+
+It is one GHL snapshot plus one multi-tenant n8n engine, with Claude for the AI parts. Two demo clients (a Perth solar installer and a Sydney plumber, both made up) run on the same workflows. Each client is one config row, not a copy of the workflows.
+
+It covers your list:
+- speed-to-lead, 30-day SMS/email follow-up, missed-call text back
+- AI qualification and AI reply handling on any channel, booking straight into the GHL calendar
+- quote and stalled-opportunity follow-up, reminders, no-show recovery
+- human handoff with an alert, a task and an AI summary
+- database reactivation with small batches and daily caps
+- webhook intake for any lead source, won jobs pushed to a job system
+
+The AI rules are enforced in code, not only in the prompt. It hands off complaints and "call me" requests, only books times it actually offered, never quotes prices, handles STOP without the AI, and goes quiet once a person takes over.
+
+A new client takes about 30 minutes. One command checks the pipeline stages, fields, calendar and secrets in the new sub-account and reports what is missing. The full flow passes 60 automated end-to-end checks, and I wrote docs for setup, onboarding, QA and troubleshooting.
+
+About me: I build n8n and Make.com automations and AI agents. To be straight with you, I haven't run GHL for a paying client yet. This build is my proof that I can work in it properly.
+
+Which CRMs and calendars do your first clients use outside GHL? I can show how the intake and sync would plug into them.
+
+Anees

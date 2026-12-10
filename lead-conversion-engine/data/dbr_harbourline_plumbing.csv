@@ -1,0 +1,123 @@
+first_name,last_name,phone,email,suburb,postcode,last_service,last_job_date,quote_value,status,notes
+Ava,Papadopoulos,+61 491 570 500,,Marrickville,2204,Quoted bathroom reno rough-in - did not proceed,2024-04-08,8200,quoted_not_won,"Works FIFO, 2 weeks on / 1 off"
+Brett,O'Brien,0491 570 501,brett.obrien1@example.com,Ryde,2112,Blocked drain - hydro jet + CCTV,2024-08-22,,past_customer,Owns an investment property too
+Hamish,Williams,0491 570 502,hamish.williams2@example.com,Marrickville,2204,Quoted hot water replacement (heat pump) - did not proceed,2021-09-05,4100,quoted_not_won,Asked to call after 5pm
+Mia,Scott,+61 491 570 503,mia.scott3@example.com,Brookvale,2100,Gas heater service,2024-09-13,,past_customer,
+Peter,Harris,0491 570 504,peter.harris4@example.com,Marrickville,2204,Blocked drain - hydro jet + CCTV,2021-12-07,,past_customer,
+Layla,Lewis,0491 570 505,,Neutral Bay,2089,Blocked drain - hydro jet + CCTV,2024-10-03,,past_customer,DNC - asked not to be contacted
+Hamish,Kelly,+61 491 570 506,hamish.kelly6@example.com,Parramatta,2150,Blocked drain - hydro jet + CCTV,2024-06-14,,past_customer,"Price was the main objection, said ""too dear"""
+Tegan,Zhang,0491 570 507,tegan.zhang7@example.com,Neutral Bay,2089,Quoted hot water replacement (heat pump) - did not proceed,2025-12-05,4700,quoted_not_won,"Works FIFO, 2 weeks on / 1 off"
+William,Hall,0491 570 508,william.hall8@example.com,Lane Cove,2066,Quoted bathroom reno rough-in - did not proceed,2023-02-13,9800,quoted_not_won,"Has a dog, use side gate"
+Darren,Evans,+61 491 570 509,darren.evans9@example.com,Castle Hill,2154,Quoted bathroom reno rough-in - did not proceed,2024-02-03,9400,quoted_not_won,
+Nicole,Nguyen,0491 570 510,,Strathfield,2135,Quoted bathroom reno rough-in - did not proceed,2021-07-20,11000,quoted_not_won,"Works FIFO, 2 weeks on / 1 off"
+Jack,O'Brien,0491 570 511,jack.obrien11@example.com,Ryde,2112,Quoted bathroom reno rough-in - did not proceed,2025-06-25,9100,quoted_not_won,
+Minh,Thompson,+61 491 570 512,minh.thompson12@example.com,Brookvale,2100,Hot water repair - electric 250L,2024-08-26,,past_customer,
+Mason,Li,0491 570 513,mason.li13@example.com,Coogee,2034,Gas heater service,2023-03-14,,past_customer,"Price was the main objection, said ""too dear"""
+Oliver,Smith,0491 570 514,oliver.smith14@example.com,Newtown,2042,Quoted hot water replacement (heat pump) - did not proceed,2022-07-11,4700,quoted_not_won,
+Nikos,Smith,+61 491 570 515,,Brookvale,2100,Blocked drain - hydro jet + CCTV,2023-01-19,,past_customer,"Works FIFO, 2 weeks on / 1 off"
+Layla,Jones,0491 570 516,layla.jones16@example.com,Burwood,2134,Toilet cistern repair,2022-08-10,,past_customer,"Works FIFO, 2 weeks on / 1 off"
+Isla,Anderson,0491 570 517,isla.anderson17@example.com,Castle Hill,2154,Quoted bathroom reno rough-in - did not proceed,2024-01-12,9600,unsubscribed,
+Nicole,Young,+61 491 570 518,nicole.young18@example.com,Castle Hill,2154,Quoted bathroom reno rough-in - did not proceed,2022-03-23,10000,quoted_not_won,Prefers text
+Amelia,Baker,0491 570 519,amelia.baker19@example.com,Ryde,2112,"Backflow test (annual, due again)",2024-02-02,,past_customer,Owns an investment property too
+James,Walker,0491 570 520,,Kellyville,2155,Quoted hot water replacement (heat pump) - did not proceed,2024-10-14,5500,quoted_not_won,
+Kylie,Zhang,+61 491 570 521,kylie.zhang21@example.com,Dee Why,2099,Gas heater service,2023-01-04,,past_customer,
+Sienna,Collins,0491 570 522,sienna.collins22@example.com,Chatswood,2067,Toilet cistern repair,2025-07-04,,past_customer,Referred by a neighbour
+Eleni,Haddad,,,Rouse Hill,2155,Hot water repair - electric 250L,2022-10-27,,past_customer,Owns an investment property too
+James,Robinson,+61 491 570 524,james.robinson24@example.com,Parramatta,2150,Gas heater service,2024-12-17,,past_customer,Asked to call after 5pm
+William,Smith,0491 570 525,,Manly,2095,Leak detection - bathroom,2021-12-22,,past_customer,
+Brett,Singh,0491 570 526,brett.singh26@example.com,Chatswood,2067,Blocked drain - hydro jet + CCTV,2024-04-16,,past_customer,"Price was the main objection, said ""too dear"""
+Karen,McDonald,+61 491 570 527,karen.mcdonald27@example.com,Coogee,2034,Leak detection - bathroom,2023-08-19,,past_customer,
+Harper,Santos,0491 570 528,harper.santos28@example.com,Burwood,2134,"Backflow test (annual, due again)",2024-10-07,,past_customer,"Price was the main objection, said ""too dear"""
+Fatima,Li,0491 570 529,fatima.li29@example.com,Lane Cove,2066,Blocked drain - hydro jet + CCTV,2024-04-06,,past_customer,
+Hamish,Nguyen,+61 491 570 530,,Strathfield,2135,Blocked drain - hydro jet + CCTV,2024-05-10,,past_customer,
+Brett,Hall,0491 570 531,brett.hall31@example.com,Rouse Hill,2155,Toilet cistern repair,2023-11-15,,past_customer,"Price was the main objection, said ""too dear"""
+Karen,Smith,0491 570 532,karen.smith32@example.com,Burwood,2134,Quoted bathroom reno rough-in - did not proceed,2024-01-10,9200,quoted_not_won,Owns an investment property too
+Thomas,Martin,+61 491 570 533,thomas.martin33@example.com,Baulkham Hills,2153,Toilet cistern repair,2024-03-15,,past_customer,"Has a dog, use side gate"
+Noah,Evans,0491 570 534,noah.evans34@example.com,Mosman,2088,Quoted bathroom reno rough-in - did not proceed,2023-01-13,7900,quoted_not_won,Asked to call after 5pm
+Wei,Chen,0491 570 535,,Baulkham Hills,2153,Hot water repair - electric 250L,2022-11-14,,past_customer,"Price was the main objection, said ""too dear"""
+William,Scott,+61 491 570 536,william.scott36@example.com,Rouse Hill,2155,Quoted hot water replacement (heat pump) - did not proceed,2023-12-04,4800,quoted_not_won,"Price was the main objection, said ""too dear"""
+Olivia,Kelly,0491 570 537,olivia.kelly37@example.com,Paddington,2021,Blocked drain - hydro jet + CCTV,2022-11-22,,past_customer,Owns an investment property too
+Mei,Taylor,0491 570 538,mei.taylor38@example.com,Paddington,2021,Blocked drain - hydro jet + CCTV,2022-09-03,,past_customer,
+Minh,Clarke,+61 491 570 539,minh.clarke39@example.com,Parramatta,2150,"Backflow test (annual, due again)",2022-02-19,,past_customer,Owns an investment property too
+David,Li,0491 570 540,,Bondi,2026,Leak detection - bathroom,2023-07-06,,past_customer,
+Lucas,Hall,12345,not-an-email,Bondi,2026,Quoted bathroom reno rough-in - did not proceed,2024-01-15,10700,quoted_not_won,Referred by a neighbour
+Peter,White,+61 491 570 542,peter.white42@example.com,Lane Cove,2066,Quoted bathroom reno rough-in - did not proceed,2021-01-21,8800,quoted_not_won,Owns an investment property too
+Ethan,Nikolaidis,0491 570 543,ethan.nikolaidis43@example.com,Leichhardt,2040,Toilet cistern repair,2022-06-03,,past_customer,Prefers text
+Sarah,Baker,0491 570 544,sarah.baker44@example.com,Ryde,2112,"Backflow test (annual, due again)",2025-10-10,,past_customer,Asked to call after 5pm
+Isla,Martin,+61 491 570 545,,Randwick,2031,Quoted bathroom reno rough-in - did not proceed,2025-06-09,10600,quoted_not_won,
+Ethan,Santos,0491 570 546,ethan.santos46@example.com,Manly,2095,Leak detection - bathroom,2022-11-21,,past_customer,"Price was the main objection, said ""too dear"""
+Isla,Young,0491 570 547,isla.young47@example.com,Hornsby,2077,Quoted bathroom reno rough-in - did not proceed,2023-07-12,8300,quoted_not_won,Referred by a neighbour
+Arjun,Turner,+61 491 570 548,arjun.turner48@example.com,Coogee,2034,"Backflow test (annual, due again)",2021-03-09,,past_customer,
+Layla,Nikolaidis,0491 570 549,layla.nikolaidis49@example.com,Randwick,2031,Quoted bathroom reno rough-in - did not proceed,2021-10-25,11100,quoted_not_won,"Price was the main objection, said ""too dear"""
+Minh,Kumar,0491 570 550,,Coogee,2034,Leak detection - bathroom,2024-05-20,,past_customer,
+Arjun,Reyes,+61 491 570 551,arjun.reyes51@example.com,Manly,2095,Blocked drain - hydro jet + CCTV,2023-05-25,,past_customer,
+James,Robinson,0491 570 552,james.robinson52@example.com,Kellyville,2155,Toilet cistern repair,2024-01-14,,past_customer,
+James,Murphy,0491 570 553,james.murphy53@example.com,Coogee,2034,Toilet cistern repair,2021-01-26,,past_customer,"Price was the main objection, said ""too dear"""
+Nicole,Le,+61 491 570 554,nicole.le54@example.com,Coogee,2034,Quoted bathroom reno rough-in - did not proceed,2024-09-12,7600,quoted_not_won,
+Leanne,Lewis,0491 570 555,,Newtown,2042,Blocked drain - hydro jet + CCTV,2023-04-06,,past_customer,
+David,Tran,0491 570 556,david.tran56@example.com,Neutral Bay,2089,Quoted hot water replacement (heat pump) - did not proceed,2024-10-22,4300,quoted_not_won,
+Jenny,Thompson,+61 491 570 557,jenny.thompson57@example.com,Baulkham Hills,2153,Quoted bathroom reno rough-in - did not proceed,2022-08-26,8000,quoted_not_won,Referred by a neighbour
+Tegan,Jones,0491 570 558,tegan.jones58@example.com,Burwood,2134,Hot water repair - electric 250L,2024-08-02,,past_customer,
+Joseph,Campbell,0491 570 559,joseph.campbell59@example.com,Strathfield,2135,Quoted hot water replacement (heat pump) - did not proceed,2021-01-28,4100,quoted_not_won,Asked to call after 5pm
+Noah,Sharma,+61 491 570 560,,Randwick,2031,Blocked drain - hydro jet + CCTV,2023-11-06,,past_customer,"Works FIFO, 2 weeks on / 1 off"
+Jenny,Haddad,0491 570 561,jenny.haddad61@example.com,Newtown,2042,Blocked drain - hydro jet + CCTV,2025-10-18,,past_customer,Owns an investment property too
+Ethan,Evans,0491 570 562,ethan.evans62@example.com,Baulkham Hills,2153,Gas heater service,2023-07-22,,past_customer,Owns an investment property too
+Giulia,Haddad,+61 491 570 563,giulia.haddad63@example.com,Rouse Hill,2155,Hot water repair - electric 250L,2024-04-28,,past_customer,
+Ahmed,King,0491 570 564,ahmed.king64@example.com,Strathfield,2135,Quoted hot water replacement (heat pump) - did not proceed,2021-10-06,4400,quoted_not_won,
+Fatima,Anderson,0491 570 565,,Bondi,2026,Gas heater service,2022-02-26,,past_customer,"Has a dog, use side gate"
+Liam,Patel,+61 491 570 566,liam.patel66@example.com,Randwick,2031,"Backflow test (annual, due again)",2023-05-05,,past_customer,Asked to call after 5pm
+Wei,Tran,0491 570 567,wei.tran67@example.com,Mosman,2088,Hot water repair - electric 250L,2021-09-02,,past_customer,"Works FIFO, 2 weeks on / 1 off"
+James,Russo,0491 570 568,james.russo68@example.com,Leichhardt,2040,Quoted bathroom reno rough-in - did not proceed,2021-11-12,9000,quoted_not_won,
+Amelia,Anderson,+61 491 570 569,amelia.anderson69@example.com,Chatswood,2067,Leak detection - bathroom,2024-10-11,,past_customer,Referred by a neighbour
+Sienna,Mitchell,0491 570 570,,Lane Cove,2066,Toilet cistern repair,2021-03-16,,past_customer,
+Emily,Wilson,0491 570 571,emily.wilson71@example.com,Balmain,2041,Gas heater service,2024-10-26,,past_customer,"Works FIFO, 2 weeks on / 1 off"
+Mei,Chen,+61 491 570 572,mei.chen72@example.com,Chatswood,2067,Quoted hot water replacement (heat pump) - did not proceed,2024-11-19,4100,quoted_not_won,"Price was the main objection, said ""too dear"""
+Eleni,Clarke,0491 570 573,eleni.clarke73@example.com,Marrickville,2204,Leak detection - bathroom,2023-05-13,,past_customer,Prefers text
+Ethan,Walsh,0491 570 574,ethan.walsh74@example.com,Chatswood,2067,Quoted hot water replacement (heat pump) - did not proceed,2024-02-04,4300,quoted_not_won,"Price was the main objection, said ""too dear"""
+Giulia,Patel,+61 491 570 575,,Paddington,2021,"Backflow test (annual, due again)",2023-01-01,,past_customer,
+Ethan,King,0491 570 576,ethan.king76@example.com,Neutral Bay,2089,Toilet cistern repair,2023-09-22,,past_customer,Referred by a neighbour
+Harrison,Johnson,0491 570 577,harrison.johnson77@example.com,Rouse Hill,2155,Leak detection - bathroom,2022-04-11,,past_customer,Prefers text
+Sofia,Nikolaidis,+61 491 570 578,sofia.nikolaidis78@example.com,Strathfield,2135,Gas heater service,2023-10-05,,past_customer,"Price was the main objection, said ""too dear"""
+Charlotte,Papadopoulos,0491 570 579,charlotte.papadopoulos79@example.com,Paddington,2021,Quoted hot water replacement (heat pump) - did not proceed,2023-08-16,4400,quoted_not_won,Prefers text
+Isla,Williams,0491 570 580,,Newtown,2042,Leak detection - bathroom,2023-05-02,,past_customer,Prefers text
+Linh,Rossi,+61 491 570 581,linh.rossi81@example.com,Leichhardt,2040,Blocked drain - hydro jet + CCTV,2024-01-22,,past_customer,
+Fatima,White,0491 570 582,fatima.white82@example.com,Ryde,2112,Gas heater service,2025-07-01,,past_customer,
+Harrison,Kumar,0491 570 583,harrison.kumar83@example.com,Parramatta,2150,Gas heater service,2022-10-05,,past_customer,"Has a dog, use side gate"
+James,Campbell,+61 491 570 584,james.campbell84@example.com,Castle Hill,2154,Leak detection - bathroom,2025-03-20,,past_customer,
+Fatima,Sharma,0491 570 585,,Ryde,2112,Blocked drain - hydro jet + CCTV,2023-11-26,,past_customer,
+Brett,Zhang,0491 570 586,brett.zhang86@example.com,Burwood,2134,Quoted bathroom reno rough-in - did not proceed,2021-08-20,9900,quoted_not_won,
+Nikos,Thompson,+61 491 570 587,nikos.thompson87@example.com,Kellyville,2155,Leak detection - bathroom,2024-10-22,,past_customer,Asked to call after 5pm
+Eleni,Anderson,0491 570 588,eleni.anderson88@example.com,Brookvale,2100,Quoted hot water replacement (heat pump) - did not proceed,2024-10-25,4700,quoted_not_won,Owns an investment property too
+Liam,Smith,0491 570 589,liam.smith89@example.com,Paddington,2021,Quoted hot water replacement (heat pump) - did not proceed,2023-12-11,5000,quoted_not_won,
+Aroha,White,+61 491 570 590,,Castle Hill,2154,Blocked drain - hydro jet + CCTV,2024-07-08,,past_customer,Referred by a neighbour
+Marco,Chen,0491 570 591,marco.chen91@example.com,Strathfield,2135,"Backflow test (annual, due again)",2024-12-09,,past_customer,"Has a dog, use side gate"
+Thomas,Khoury,0491 570 592,thomas.khoury92@example.com,Dee Why,2099,Blocked drain - hydro jet + CCTV,2025-01-22,,past_customer,"Has a dog, use side gate"
+Aroha,Thompson,+61 491 570 593,aroha.thompson93@example.com,Manly,2095,Gas heater service,2021-04-26,,past_customer,Owns an investment property too
+Steve,Khoury,0491 570 594,steve.khoury94@example.com,Hornsby,2077,Toilet cistern repair,2024-05-13,,past_customer,"Has a dog, use side gate"
+Layla,Williams,0491 570 595,,Chatswood,2067,"Backflow test (annual, due again)",2023-04-20,,past_customer,Owns an investment property too
+Craig,Russo,+61 491 570 596,craig.russo96@example.com,Dee Why,2099,Hot water repair - electric 250L,2024-08-28,,past_customer,"Has a dog, use side gate"
+Darren,Kumar,0491 570 597,darren.kumar97@example.com,Parramatta,2150,Quoted bathroom reno rough-in - did not proceed,2023-10-05,10700,quoted_not_won,
+Emily,Brown,0491 570 598,emily.brown98@example.com,Paddington,2021,Quoted bathroom reno rough-in - did not proceed,2023-03-27,7500,quoted_not_won,
+Steve,Papadopoulos,+61 491 570 599,steve.papadopoulos99@example.com,Leichhardt,2040,Leak detection - bathroom,2023-01-01,,past_customer,Prefers text
+Harper,Walsh,0491 570 600,,Manly,2095,Quoted bathroom reno rough-in - did not proceed,2023-02-15,10300,quoted_not_won,
+Isla,Nikolaidis,0491 570 601,isla.nikolaidis101@example.com,Ryde,2112,Quoted bathroom reno rough-in - did not proceed,2025-02-13,9600,quoted_not_won,Asked to call after 5pm
+Zoe,Martin,+61 491 570 602,zoe.martin102@example.com,Balmain,2041,Toilet cistern repair,2021-03-08,,past_customer,Referred by a neighbour
+Olivia,Kelly,0491 570 603,olivia.kelly103@example.com,Rouse Hill,2155,"Backflow test (annual, due again)",2021-09-22,,past_customer,
+Brett,Johnson,0491 570 604,brett.johnson104@example.com,Castle Hill,2154,Toilet cistern repair,2022-06-07,,past_customer,
+Sarah,Nguyen,+61 491 570 605,,Rouse Hill,2155,Toilet cistern repair,2021-12-27,,past_customer,
+Linh,Clarke,0491 570 606,linh.clarke106@example.com,Epping,2121,"Backflow test (annual, due again)",2021-11-15,,past_customer,
+Peter,Walsh,0491 570 607,peter.walsh107@example.com,Mosman,2088,Hot water repair - electric 250L,2025-04-21,,past_customer,Owns an investment property too
+Brett,Adams,+61 491 570 608,brett.adams108@example.com,Coogee,2034,Gas heater service,2024-06-01,,past_customer,Asked to call after 5pm
+Steve,White,0491 570 609,steve.white109@example.com,Paddington,2021,Blocked drain - hydro jet + CCTV,2021-01-24,,past_customer,Owns an investment property too
+Noah,Harris,0491 570 610,,Newtown,2042,Blocked drain - hydro jet + CCTV,2023-05-14,,past_customer,Asked to call after 5pm
+Tegan,Turner,+61 491 570 611,tegan.turner111@example.com,Dee Why,2099,Leak detection - bathroom,2022-06-03,,past_customer,
+David,Scott,0491 570 612,david.scott112@example.com,Newtown,2042,"Backflow test (annual, due again)",2024-09-06,,past_customer,"Has a dog, use side gate"
+Sofia,McDonald,0491 570 613,sofia.mcdonald113@example.com,Balmain,2041,Hot water repair - electric 250L,2023-02-06,,past_customer,
+Charlotte,Zhang,+61 491 570 614,charlotte.zhang114@example.com,Ryde,2112,Gas heater service,2022-09-09,,past_customer,
+Nikos,Ryan,0491 570 615,,Leichhardt,2040,Hot water repair - electric 250L,2025-06-06,,past_customer,
+Nicole,Wilson,0491 570 616,nicole.wilson116@example.com,Coogee,2034,Leak detection - bathroom,2022-10-24,,past_customer,
+Linh,Ryan,+61 491 570 617,linh.ryan117@example.com,Burwood,2134,Leak detection - bathroom,2024-10-09,,past_customer,Asked to call after 5pm
+Craig,Walsh,0491 570 618,craig.walsh118@example.com,Kellyville,2155,Blocked drain - hydro jet + CCTV,2023-03-07,,past_customer,"Price was the main objection, said ""too dear"""
+Mason,Taylor,0491 570 619,mason.taylor119@example.com,Strathfield,2135,Quoted bathroom reno rough-in - did not proceed,2022-04-18,7000,quoted_not_won,
+Nicole,Nguyen,0491 570 510,,Strathfield,2135,Quoted bathroom reno rough-in - did not proceed,2021-07-20,11000,quoted_not_won,"Works FIFO, 2 weeks on / 1 off"
+Noah,Sharma,+61 491 570 560,,Randwick,2031,Blocked drain - hydro jet + CCTV,2023-11-06,,past_customer,"Works FIFO, 2 weeks on / 1 off"

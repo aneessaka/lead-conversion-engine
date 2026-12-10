@@ -1,0 +1,274 @@
+{
+  "id": "LCE05aDbrUpload0",
+  "name": "LCE-05a DBR Upload",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lce/admin/dbr-upload",
+        "options": {},
+        "responseMode": "responseNode"
+      },
+      "id": "af844f23-3589-59a3-9f39-a5277be4fb78",
+      "name": "DBR Upload Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "89c249e2-9647-5031-a243-bb1065821734"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst b = raw.body || {};\nconst h = raw.headers || {};\nreturn [{ json: {\n  client_ref: String(b.location_id || b.client || b.client_slug || ''),\n  admin_key: String(h['x-lce-admin-key'] || ''),\n  batch_label: String(b.batch_label || ('dbr-' + new Date().toISOString().slice(0, 10))).toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 40),\n  csv: typeof b.csv === 'string' ? b.csv : '',\n  rows: Array.isArray(b.rows) ? b.rows : [],\n} }];\n"
+      },
+      "id": "9f9cc8f1-ef15-5671-90f7-6969eabefe54",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT $1::text AS requested,\n       (SELECT jsonb_object_agg(key, value) FROM lce.settings) AS settings,\n       (SELECT to_jsonb(c) FROM lce.clients c\n         WHERE c.location_id = $1 OR c.client_slug = $1\n         LIMIT 1) AS client",
+        "options": {
+          "queryReplacement": "={{ [ $json.client_ref ] }}"
+        }
+      },
+      "id": "2fe6885d-3112-5b21-99db-9ad324c66ef6",
+      "name": "Load Client",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const n = $('Normalize').first().json;\nconst row = $input.first().json;\nconst client = row.client; const settings = row.settings || {};\nconst fail = (code, error) => [{ json: { route: 1, status_code: code, response: { ok: false, error } } }];\nif (!n.admin_key || n.admin_key !== settings.admin_key) return fail(401, 'invalid x-lce-admin-key');\nif (!client) return fail(400, 'unknown client (send location_id or client slug)');\n\nfunction parseCSV(text) {\n  text = text.replace(/^\ufeff/, '');\n  const rows = []; let r = [], f = '', q = false;\n  for (let i = 0; i < text.length; i++) {\n    const ch = text[i];\n    if (q) {\n      if (ch === '\"') { if (text[i + 1] === '\"') { f += '\"'; i++; } else q = false; }\n      else f += ch;\n    } else if (ch === '\"') q = true;\n    else if (ch === ',') { r.push(f); f = ''; }\n    else if (ch === '\\n' || ch === '\\r') { if (ch === '\\r' && text[i + 1] === '\\n') i++; r.push(f); rows.push(r); r = []; f = ''; }\n    else f += ch;\n  }\n  if (f !== '' || r.length) { r.push(f); rows.push(r); }\n  return rows.filter((x) => x.some((v) => String(v).trim() !== ''));\n}\nlet records = n.rows;\nif (n.csv) {\n  const t = parseCSV(n.csv);\n  const head = (t.shift() || []).map((x) => x.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_'));\n  records = t.map((vals) => Object.fromEntries(head.map((k, i) => [k, (vals[i] || '').trim()])));\n}\nif (!records.length) return fail(400, 'no rows found (send csv text or rows[])');\nif (records.length > 5000) return fail(400, 'max 5000 rows per upload');\n\nconst normAU = (p) => {\n  if (!p) return '';\n  let s = String(p).replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) return s;\n  if (s.startsWith('0061')) return '+' + s.slice(2);\n  if (s.startsWith('61') && s.length === 11) return '+' + s;\n  if (s.startsWith('0') && s.length === 10) return '+61' + s.slice(1);\n  if (s.startsWith('4') && s.length === 9) return '+61' + s;\n  return '';\n};\nconst g = (r, ...keys) => { for (const k of keys) if (r[k]) return String(r[k]).trim(); return ''; };\nconst seen = new Set();\nconst out = records.map((r) => {\n  const phone = normAU(g(r, 'phone', 'mobile', 'phone_number', 'mobile_number'));\n  const email = g(r, 'email', 'email_address').toLowerCase();\n  const notes = g(r, 'notes', 'note', 'comments');\n  const status = g(r, 'status', 'customer_status').toLowerCase();\n  let skip = '';\n  if (!phone && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) skip = 'no valid phone or email';\n  else if (/(do not contact|dnc|unsubscribed|opted out|deceased)/i.test(notes + ' ' + status)) skip = 'marked do-not-contact';\n  const key = phone || email;\n  if (!skip && seen.has(key)) skip = 'duplicate in file';\n  seen.add(key);\n  return {\n    location_id: client.location_id, batch_label: n.batch_label,\n    first_name: g(r, 'first_name', 'firstname', 'first'), last_name: g(r, 'last_name', 'lastname', 'surname', 'last'),\n    phone, email, suburb: g(r, 'suburb', 'city'), postcode: g(r, 'postcode', 'post_code', 'postal_code'),\n    last_service: g(r, 'last_service', 'service', 'job_type'), last_job_date: g(r, 'last_job_date', 'last_enquiry_date', 'date'),\n    quote_value: g(r, 'quote_value', 'quote', 'value'), notes,\n    status: skip ? 'skipped' : 'pending', skip_reason: skip || null,\n  };\n});\nreturn [{ json: { route: 0, rows: out, client_slug: client.client_slug, batch_label: n.batch_label } }];\n"
+      },
+      "id": "cf3e8cf7-0cbd-5f86-92a1-34b2bb75d96d",
+      "name": "Validate & Parse CSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.route }}"
+      },
+      "id": "164d86c9-6d3a-5213-b5ed-68c19605a987",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH src AS (\n  SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(\n    location_id text, batch_label text, first_name text, last_name text, phone text, email text, suburb text, postcode text,\n    last_service text, last_job_date text, quote_value text, notes text, status text, skip_reason text)\n), ins AS (\n  INSERT INTO lce.dbr_queue (location_id, batch_label, first_name, last_name, phone, email, suburb, postcode,\n                             last_service, last_job_date, quote_value, notes, status, skip_reason)\n  SELECT location_id, batch_label, first_name, last_name, nullif(phone, ''), email, suburb, postcode,\n         last_service, last_job_date, quote_value, notes, status, skip_reason FROM src\n  ON CONFLICT DO NOTHING\n  RETURNING status\n)\nSELECT (SELECT count(*) FROM src)::int AS received,\n       (SELECT count(*) FROM ins WHERE status = 'pending')::int AS queued,\n       (SELECT count(*) FROM ins WHERE status = 'skipped')::int AS skipped,\n       ((SELECT count(*) FROM src) - (SELECT count(*) FROM ins))::int AS already_in_queue",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json.rows) ] }}"
+        }
+      },
+      "id": "d8a3ab88-d232-59f6-b10d-71be1065d99c",
+      "name": "Queue Rows",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1200,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = $('Validate & Parse CSV').first().json;\nreturn [{ json: { status_code: 200, response: { ok: true, client: v.client_slug, batch_label: v.batch_label, ...$input.first().json,\n  next: 'Rows are released to GHL in small batches by LCE-05b during business hours (tag lce-dbr starts GHL WF08).' } } }];\n"
+      },
+      "id": "a9fbe5f2-2180-56b7-bf78-0d9d68d81bfc",
+      "name": "Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": "={{ $json.status_code || 200 }}"
+        }
+      },
+      "id": "3f920858-47af-53d2-85df-db16cd030f39",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": "={{ $json.status_code || 200 }}"
+        }
+      },
+      "id": "40992efa-a458-551e-a170-ebdedf8d9c41",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        300.0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## LCE-05a DBR Upload\nPOST `/webhook/lce/admin/dbr-upload`, header `x-lce-admin-key`, body `{ \"client\": \"sunpeak-solar\", \"batch_label\": \"winter-2026\", \"csv\": \"<csv text>\" }`.\nCleans phones to +61, drops rows without phone/email, rows marked DNC / unsubscribed, and duplicates. Nothing is sent from here.",
+        "height": 190,
+        "width": 720
+      },
+      "id": "9b6794da-cb9e-54d0-811a-fecace6d785c",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -320.0
+      ]
+    }
+  ],
+  "connections": {
+    "DBR Upload Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "Load Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Client": {
+      "main": [
+        [
+          {
+            "node": "Validate & Parse CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Parse CSV": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Queue Rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Rows": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "LCE99errorHandlr"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "lce": {
+      "description": "Admin endpoint: loads an old-customer / old-lead list into the reactivation queue after cleaning and do-not-contact checks."
+    }
+  },
+  "active": false,
+  "tags": []
+}

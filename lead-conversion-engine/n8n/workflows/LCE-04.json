@@ -1,0 +1,715 @@
+{
+  "id": "LCE04stalledNdge",
+  "name": "LCE-04 AI Stalled & Quote Nudge",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lce/stalled-nudge",
+        "options": {}
+      },
+      "id": "c50e56b3-bbe3-58dc-85f3-857976e0a9af",
+      "name": "GHL Stalled Opportunity",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "396f4007-335e-5532-bf30-ba45514ac98e"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst b = raw.body || raw;\nconst cd = b.customData || b.custom_data || {};\nconst headers = raw.headers || {};\nconst pick = (...vals) => {\n  for (const v of vals) {\n    if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();\n  }\n  return '';\n};\nreturn [{\n  json: {\n    location_id: pick(cd.location_id, b.location_id, b.locationId, b.location && b.location.id),\n    contact_id: pick(cd.contact_id, b.contact_id, b.contactId, b.contact && b.contact.id, b.id),\n    secret: pick(cd.secret, b.secret, headers['x-lce-secret']),\n    event: pick(cd.event, b.event, 'unknown'),\n    message_body: pick(cd.message_body, b.message && b.message.body),\n    reason: pick(cd.reason, b.reason),\n    received_at: new Date().toISOString(),\n  },\n}];\n"
+      },
+      "id": "cc3c5765-db9b-529a-8c43-890eb42b10af",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT $1::text AS requested,\n       (SELECT jsonb_object_agg(key, value) FROM lce.settings) AS settings,\n       (SELECT to_jsonb(c) FROM lce.clients c\n         WHERE c.location_id = $1 OR c.client_slug = $1\n         LIMIT 1) AS client",
+        "options": {
+          "queryReplacement": "={{ [ $json.location_id ] }}"
+        }
+      },
+      "id": "a6cbfa83-6ed0-5e37-b5cf-4fea61fdceaa",
+      "name": "Load Client",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Security + tenant gate. Every webhook must carry the client's secret.\nconst n = $('Normalize').first().json;\nconst row = $input.first().json;\nconst client = row.client || null;\nconst settings = row.settings || {};\nconst REQUIRE_CONTACT = true;\nconst REQUIRE_AI = true;\nlet reason = '';\nif (!n.location_id) reason = 'missing location_id';\nelse if (!client) reason = 'unknown location_id';\nelse if (client.status !== 'active') reason = 'client status is ' + client.status;\nelse if (!n.secret || n.secret !== client.webhook_secret) reason = 'bad or missing secret';\nelse if (REQUIRE_CONTACT && !n.contact_id) reason = 'missing contact_id';\nelse if (REQUIRE_AI && !client.ai_enabled) reason = 'AI disabled for this client';\nconst ok = !reason;\nconst ctx = client ? {\n  location_id: client.location_id,\n  contact_id: n.contact_id,\n  token: client.ghl_token,\n  base: settings.ghl_api_base,\n  ver: settings.ghl_version,\n  ver_conv: settings.ghl_version_conversations,\n  ver_cal: settings.ghl_version_calendars || settings.ghl_version_conversations,\n  llm_base: settings.llm_api_base,\n  model: client.ai_model || settings.default_model,\n} : {};\nreturn [{ json: { ok, reason, route: ok ? 0 : 1, ctx, client, settings, input: n } }];\n"
+      },
+      "id": "63bf1fbc-1bd3-5a70-a962-321a00e97214",
+      "name": "Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.route }}"
+      },
+      "id": "6800c4a1-0b44-5f89-be1e-3076baeebac2",
+      "name": "Allowed?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO lce.events (location_id, contact_id, workflow, event_type, status, detail)\nSELECT x.location_id, x.contact_id, x.workflow, x.event_type, x.status, x.detail\nFROM jsonb_to_record($1::jsonb) AS x(location_id text, contact_id text, workflow text, event_type text, status text, detail jsonb)\nRETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ location_id: $('Gate').first().json.input.location_id || null, contact_id: $('Gate').first().json.input.contact_id || null, workflow: 'LCE-04', event_type: $('Gate').first().json.input.event, status: 'rejected', detail: { reason: $('Gate').first().json.reason } }) ] }}"
+        }
+      },
+      "id": "1f739d35-11ce-519e-aef5-c183a817030c",
+      "name": "Log Rejected",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1200,
+        300.0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/contacts/{{ $('Gate').first().json.ctx.contact_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "9f302534-2b43-5ca3-a303-49e474e1eb81",
+      "name": "GHL Get Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/opportunities/search?location_id={{ $('Gate').first().json.ctx.location_id }}&contact_id={{ $('Gate').first().json.ctx.contact_id }}&pipeline_id={{ $('Gate').first().json.client.pipeline_id }}&status=open",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "7c34f3f7-b3ce-576b-811b-ac88257fcab0",
+      "name": "GHL Find Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/conversations/search?locationId={{ $('Gate').first().json.ctx.location_id }}&contactId={{ $('Gate').first().json.ctx.contact_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver_conv }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "0e291ba2-b7d2-5172-8fc1-01ca94d00fdb",
+      "name": "GHL Find Conversation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const convs = ($input.first().json.conversations || []).slice()\n  .sort((a, b) => (b.lastMessageDate || 0) - (a.lastMessageDate || 0));\nconst conv = convs[0];\nreturn [{ json: { route: conv ? 0 : 1, conversation_id: conv ? conv.id : null, skip_reason: conv ? '' : 'no conversation found' } }];\n"
+      },
+      "id": "6999a6d0-bf46-580f-ae60-831222b4f5bf",
+      "name": "Pick Conversation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.route }}"
+      },
+      "id": "1240eff1-3971-5ab8-84bb-6bc6bf467714",
+      "name": "Has Conversation?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/conversations/{{ $json.conversation_id }}/messages?limit=30",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver_conv }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "48fecd9f-70be-531f-8f34-0370fc05b797",
+      "name": "GHL Get Messages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        -160.0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfValue = (contact, map, key) => {\n  const id = (map || {})[key];\n  if (!id) return '';\n  const f = (contact.customFields || []).find(x => x.id === id);\n  if (!f) return '';\n  const v = f.value ?? f.fieldValue ?? f.field_value ?? '';\n  return Array.isArray(v) ? v.join(', ') : String(v);\n};\nconst toolInput = (resp, name) => {\n  const part = (resp.content || []).find(p => p.type === 'tool_use' && p.name === name);\n  if (!part) throw new Error('Claude did not call ' + name + ': ' + JSON.stringify(resp).slice(0, 400));\n  return part.input || {};\n};\nconst fill = (tpl, vars) => tpl.replace(/{{(\\w+)}}/g, (_, k) => (vars[k] === undefined || vars[k] === null || vars[k] === '') ? 'n/a' : String(vars[k]));\nconst localTime = (tz) => new Date().toLocaleString('en-AU', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });\nconst fmtSlot = (iso, tz) => new Date(iso).toLocaleString('en-AU', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });\nconst list = (a) => Array.isArray(a) ? a.join('; ') : (a || 'n/a');\n\nconst g = $('Gate').first().json;\nconst c = g.client;\nconst contact = $('GHL Get Contact').first().json.contact || {};\nconst map = c.custom_field_map || {};\nconst tags = (contact.tags || []).map((t) => String(t).toLowerCase());\nlet msgs = [];\ntry {\n  const raw = $('GHL Get Messages').first().json;\n  msgs = ((raw.messages && raw.messages.messages) || []).map((m, i) => Object.assign({}, m, { _i: i }))\n    .filter((m) => typeof m.body === 'string' && m.body.trim() && !/ACTIVITY/.test(String(m.messageType)));\n} catch (e) { msgs = []; }\nmsgs.sort((a, b) => (new Date(a.dateAdded) - new Date(b.dateAdded)) || (b._i - a._i));\nconst lastInbound = msgs.filter((m) => m.direction === 'inbound').pop();\nconst opps = ($('GHL Find Opportunity').first().json.opportunities || []).filter((o) => (o.status || 'open') === 'open');\nconst opp = opps[0] || null;\nconst stageNames = {\"new_lead\": \"New Lead\", \"contacted\": \"Contacted\", \"engaged\": \"Engaged\", \"qualified\": \"Qualified\", \"booked\": \"Booked\", \"no_show\": \"No-Show\", \"assessed\": \"Assessed\", \"quote_sent\": \"Quote Sent\", \"nurture\": \"Nurture\"};\nconst idToKey = Object.fromEntries(Object.entries(c.stage_map || {}).map(([k, v]) => [v, k]));\nconst stageKey = opp ? idToKey[opp.pipelineStageId] : '';\nconst days = opp && opp.lastStageChangeAt ? Math.floor((Date.now() - new Date(opp.lastStageChangeAt)) / 86400000) : null;\nlet skip = '';\nif (contact.dnd === true) skip = 'contact is DND';\nelse if (tags.includes('lce-opted-out') || tags.includes('lce-not-interested')) skip = 'opted out or not interested';\nelse if (tags.includes('lce-ai-paused') || tags.includes('lce-handoff')) skip = 'a person owns this lead';\nelse if (!opp) skip = 'no open opportunity';\nelse if (lastInbound && Date.now() - new Date(lastInbound.dateAdded) < 24 * 3600 * 1000) skip = 'lead replied in the last 24h, conversation is live';\nconst reasons = {\n  quote_followup: 'We sent a written quote and have not heard back.',\n  stale_engaged: 'They were chatting with us but went quiet before booking.',\n  stale_qualified: 'They look like a good fit but have not booked yet.',\n  no_show: 'They missed their appointment and have not rebooked.',\n};\nconst reason = g.input.reason || (stageKey === 'quote_sent' ? 'quote_followup' : 'stale_engaged');\n// Follow up on the channel the conversation is already using; fall back to the client's default.\nconst channelOf = (m) => { const t = String((m && m.messageType) || '').replace(/^TYPE_/, '').toUpperCase();\n  return /WHATSAPP/.test(t) ? 'WhatsApp' : /INSTAGRAM|^IG$/.test(t) ? 'IG' : /FACEBOOK|MESSENGER|^FB$/.test(t) ? 'FB'\n    : /CHAT/.test(t) ? 'Live_Chat' : /MAIL/.test(t) ? 'Email' : /SMS/.test(t) ? 'SMS' : null; };\nconst channel = channelOf(lastInbound) || channelOf(msgs[msgs.length - 1]) || c.default_channel || 'SMS';\nconst profile = [\n  'First name: ' + (contact.firstName || 'unknown'),\n  'Suburb: ' + [contact.city, contact.postalCode].filter(Boolean).join(' '),\n  'Service: ' + cfValue(contact, map, 'lce_service_type'),\n  'Original enquiry: ' + cfValue(contact, map, 'lce_enquiry'),\n  'Quote value: ' + (cfValue(contact, map, 'lce_quote_value') || (opp && opp.monetaryValue) || 'n/a'),\n  'AI summary so far: ' + cfValue(contact, map, 'lce_ai_summary'),\n].join('\\n');\nconst SYSTEM = \"You are {{agent_name}} from {{business_name}} ({{industry}}) in Australia.\\nWrite ONE short follow-up {{channel_label}} message to a lead whose opportunity has gone quiet.\\nYou must call the write_nudge tool exactly once.\\n\\nSITUATION\\nReason for this follow-up: {{reason_text}}\\nPipeline stage: {{stage_name}}. Days since it last moved: {{days_in_stage}}.\\nLocal time for the business: {{local_time}}.\\n\\nBUSINESS KNOWLEDGE (the only facts you may state)\\n{{business_context}}\\n\\nWHAT WE KNOW ABOUT THE LEAD\\n{{lead_profile}}\\n\\nRECENT CONVERSATION (oldest first)\\n{{transcript}}\\n\\nRULES\\n- Under 280 characters. One idea, one easy question the lead can answer in a few words.\\n- Reference something specific from their enquiry or the conversation so it doesn't read like a template.\\n- No guilt, no pressure, no fake urgency, no discounts, no prices. No emojis.\\n- Plain Australian English. Sound like a real team member, not marketing copy.\\n- If the transcript shows the lead said they are not interested, asked us to stop, or the conversation shows a problem, set skip to true and explain in skip_reason.\\n\";\nconst system = fill(SYSTEM, {\n  agent_name: c.ai_agent_name, business_name: c.business_name, industry: c.industry,\n  channel_label: ({ SMS: 'SMS', Email: 'email', Live_Chat: 'website chat', FB: 'Facebook Messenger', IG: 'Instagram DM', WhatsApp: 'WhatsApp' })[channel] || 'SMS',\n  reason_text: reasons[reason] || 'The opportunity has not moved for a while.', stage_name: stageNames[stageKey] || 'unknown',\n  days_in_stage: days === null ? 'unknown' : days, local_time: localTime(c.timezone), business_context: c.business_context,\n  lead_profile: profile,\n  transcript: msgs.slice(-12).map((m) => (m.direction === 'inbound' ? 'LEAD: ' : 'US: ') + m.body.replace(/\\s+/g, ' ').slice(0, 400)).join('\\n') || '(no messages yet)',\n});\nconst request = {\n  model: g.ctx.model, max_tokens: 600, system,\n  tools: [{\"name\": \"write_nudge\", \"description\": \"Write the follow-up message, or skip if a follow-up is not appropriate.\", \"input_schema\": {\"type\": \"object\", \"properties\": {\"message\": {\"type\": \"string\"}, \"skip\": {\"type\": \"boolean\"}, \"skip_reason\": {\"type\": \"string\"}}, \"required\": [\"message\", \"skip\"]}}], tool_choice: { type: 'tool', name: 'write_nudge' },\n  messages: [{ role: 'user', content: 'Write the follow-up now.' }],\n};\nreturn [{ json: { route: skip ? 1 : 0, skip_reason: skip, request, reason, channel, stage: stageKey } }];\n"
+      },
+      "id": "7e458faa-c4c3-5030-857a-0313faf2f0ba",
+      "name": "Build Nudge Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.route }}"
+      },
+      "id": "080197cf-458b-5bdc-b908-06b947141d07",
+      "name": "Proceed?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Gate').first().json.ctx.llm_base }}/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "d411413f-f705-5b12-8ed1-ebdc32b8fa7a",
+      "name": "Claude Nudge",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3120,
+        -100.0
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "LCEanthropic0001",
+          "name": "LCE Anthropic"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfValue = (contact, map, key) => {\n  const id = (map || {})[key];\n  if (!id) return '';\n  const f = (contact.customFields || []).find(x => x.id === id);\n  if (!f) return '';\n  const v = f.value ?? f.fieldValue ?? f.field_value ?? '';\n  return Array.isArray(v) ? v.join(', ') : String(v);\n};\nconst toolInput = (resp, name) => {\n  const part = (resp.content || []).find(p => p.type === 'tool_use' && p.name === name);\n  if (!part) throw new Error('Claude did not call ' + name + ': ' + JSON.stringify(resp).slice(0, 400));\n  return part.input || {};\n};\nconst fill = (tpl, vars) => tpl.replace(/{{(\\w+)}}/g, (_, k) => (vars[k] === undefined || vars[k] === null || vars[k] === '') ? 'n/a' : String(vars[k]));\nconst localTime = (tz) => new Date().toLocaleString('en-AU', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });\nconst fmtSlot = (iso, tz) => new Date(iso).toLocaleString('en-AU', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });\nconst list = (a) => Array.isArray(a) ? a.join('; ') : (a || 'n/a');\n\nconst g = $('Gate').first().json;\nconst c = g.client;\nconst b = $('Build Nudge Request').first().json;\nconst resp = $input.first().json;\nconst r = toolInput(resp, 'write_nudge');\nlet msg = String(r.message || '').trim();\nlet guardrail = null;\nlet skip = r.skip === true ? (r.skip_reason || 'model chose to skip') : '';\nconst q = c.qualification_rules || {};\nif (!skip && !msg) skip = 'empty message';\nif (!skip && !q.allow_price_quotes && /(\\$\\s?\\d)|(\\bAUD\\b)/i.test(msg)) { skip = 'price in message'; guardrail = 'price_blocked'; }\nif (msg.length > 320) { msg = msg.slice(0, 317) + '...'; guardrail = guardrail || 'trimmed'; }\nconst usage = resp.usage || {};\nreturn [{ json: {\n  route: skip ? 1 : 0, skip_reason: skip, message: msg,\n  send_body: { type: b.channel, contactId: g.ctx.contact_id, message: msg,\n    ...(b.channel === 'Email' ? { subject: 'Following up - ' + c.business_name, html: '<p>' + msg + '</p>' } : {}) },\n  log: { location_id: g.ctx.location_id, contact_id: g.ctx.contact_id, kind: 'nudge', inbound_text: b.reason,\n    intent: b.reason, confidence: null, action: skip ? 'skip' : 'nudge', reply_text: skip ? null : msg,\n    guardrail: guardrail || (skip ? 'skipped: ' + skip : null), model: resp.model || g.ctx.model,\n    tokens_in: usage.input_tokens || null, tokens_out: usage.output_tokens || null, raw: r },\n} }];\n"
+      },
+      "id": "0c276205-9bb3-5f01-8f8d-4c8156eb18dd",
+      "name": "Nudge Guardrails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        -100.0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.route }}"
+      },
+      "id": "234e219d-2dd4-51f3-99d8-6625c5e644cd",
+      "name": "Send?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3600,
+        -100.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Gate').first().json.ctx.base }}/conversations/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver_conv }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Nudge Guardrails').first().json.send_body) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "02a0b18d-b2db-5aaa-be77-ca7de7b05907",
+      "name": "GHL Send Nudge",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        -240.0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO lce.ai_decisions (location_id, contact_id, kind, inbound_text, intent, confidence, action, reply_text, guardrail, model, tokens_in, tokens_out, raw)\nSELECT x.location_id, x.contact_id, x.kind, x.inbound_text, x.intent, x.confidence, x.action, x.reply_text, x.guardrail, x.model, x.tokens_in, x.tokens_out, x.raw\nFROM jsonb_to_record($1::jsonb) AS x(location_id text, contact_id text, kind text, inbound_text text, intent text, confidence numeric,\n     action text, reply_text text, guardrail text, model text, tokens_in int, tokens_out int, raw jsonb)\nRETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($('Nudge Guardrails').first().json.log) ] }}"
+        }
+      },
+      "id": "eb78dc17-4417-523c-a6fd-d58eaece885d",
+      "name": "Log Decision",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        4080,
+        -100.0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO lce.events (location_id, contact_id, workflow, event_type, status, detail)\nSELECT x.location_id, x.contact_id, x.workflow, x.event_type, x.status, x.detail\nFROM jsonb_to_record($1::jsonb) AS x(location_id text, contact_id text, workflow text, event_type text, status text, detail jsonb)\nRETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ location_id: $('Gate').first().json.input.location_id || null, contact_id: $('Gate').first().json.input.contact_id || null, workflow: 'LCE-04', event_type: $('Gate').first().json.input.event, status: 'skipped', detail: { reason: $json.skip_reason } }) ] }}"
+        }
+      },
+      "id": "68c8b3a0-acfb-5a99-b0a9-997153f53c1e",
+      "name": "Log Skipped",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3120,
+        300.0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## LCE-04 AI Stalled & Quote Nudge\nTrigger: GHL **WF06 Quote Follow-up** (custom data reason=quote_followup) and **WF07 Stalled Opportunity** (reason=stale_engaged) -> `/webhook/lce/stalled-nudge`.\nSkips when: DND / opted out / human owns it / no open opportunity / lead replied in the last 24h.\nClaude writes one short, specific message (tool `write_nudge`), code blocks prices and trims length.",
+        "height": 220,
+        "width": 760
+      },
+      "id": "15a51906-44b4-5af6-9722-155f73c69d6c",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -360.0
+      ]
+    }
+  ],
+  "connections": {
+    "GHL Stalled Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "Load Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Client": {
+      "main": [
+        [
+          {
+            "node": "Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate": {
+      "main": [
+        [
+          {
+            "node": "Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed?": {
+      "main": [
+        [
+          {
+            "node": "GHL Get Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Get Contact": {
+      "main": [
+        [
+          {
+            "node": "GHL Find Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Find Opportunity": {
+      "main": [
+        [
+          {
+            "node": "GHL Find Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Find Conversation": {
+      "main": [
+        [
+          {
+            "node": "Pick Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Conversation": {
+      "main": [
+        [
+          {
+            "node": "Has Conversation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Conversation?": {
+      "main": [
+        [
+          {
+            "node": "GHL Get Messages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Nudge Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Get Messages": {
+      "main": [
+        [
+          {
+            "node": "Build Nudge Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Nudge Request": {
+      "main": [
+        [
+          {
+            "node": "Proceed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Proceed?": {
+      "main": [
+        [
+          {
+            "node": "Claude Nudge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Nudge": {
+      "main": [
+        [
+          {
+            "node": "Nudge Guardrails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nudge Guardrails": {
+      "main": [
+        [
+          {
+            "node": "Send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send?": {
+      "main": [
+        [
+          {
+            "node": "GHL Send Nudge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Send Nudge": {
+      "main": [
+        [
+          {
+            "node": "Log Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "LCE99errorHandlr"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "lce": {
+      "description": "Called by GHL WF06 (quote follow-up) and WF07 (stale opportunities). Claude writes one personalised follow-up based on the enquiry and conversation."
+    }
+  },
+  "active": false,
+  "tags": []
+}

@@ -1,0 +1,24 @@
+# VPS override: real domain + automatic HTTPS with Caddy instead of ngrok.
+#   1. Point an A record (e.g. n8n.yourdomain.com) at the VPS IP.
+#   2. Set PUBLIC_DOMAIN=n8n.yourdomain.com in .env (NGROK_AUTHTOKEN can stay empty).
+#   3. LCE_VPS=1 bash scripts/setup.sh
+services:
+  ngrok:
+    profiles: ["disabled"]      # not used on a VPS
+  n8n:
+    ports: !override
+      - "127.0.0.1:5678:5678"   # editor only reachable from the VPS itself (use an SSH tunnel); Caddy serves the public URL
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    command: caddy reverse-proxy --from ${PUBLIC_DOMAIN} --to n8n:5678
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - n8n
+
+volumes:
+  caddy_data:

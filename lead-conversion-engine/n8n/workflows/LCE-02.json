@@ -1,0 +1,690 @@
+{
+  "id": "LCE02qualify0000",
+  "name": "LCE-02 AI Lead Qualification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lce/new-lead",
+        "options": {}
+      },
+      "id": "1e0c85c9-d354-54c9-b6d1-1b7ba63f25dd",
+      "name": "GHL New Lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "f8a183f3-af73-5f69-8da3-b1dc29a3a8e4"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst b = raw.body || raw;\nconst cd = b.customData || b.custom_data || {};\nconst headers = raw.headers || {};\nconst pick = (...vals) => {\n  for (const v of vals) {\n    if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();\n  }\n  return '';\n};\nreturn [{\n  json: {\n    location_id: pick(cd.location_id, b.location_id, b.locationId, b.location && b.location.id),\n    contact_id: pick(cd.contact_id, b.contact_id, b.contactId, b.contact && b.contact.id, b.id),\n    secret: pick(cd.secret, b.secret, headers['x-lce-secret']),\n    event: pick(cd.event, b.event, 'unknown'),\n    message_body: pick(cd.message_body, b.message && b.message.body),\n    reason: pick(cd.reason, b.reason),\n    received_at: new Date().toISOString(),\n  },\n}];\n"
+      },
+      "id": "4162c47e-c78b-5959-a55f-44664f318231",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT $1::text AS requested,\n       (SELECT jsonb_object_agg(key, value) FROM lce.settings) AS settings,\n       (SELECT to_jsonb(c) FROM lce.clients c\n         WHERE c.location_id = $1 OR c.client_slug = $1\n         LIMIT 1) AS client",
+        "options": {
+          "queryReplacement": "={{ [ $json.location_id ] }}"
+        }
+      },
+      "id": "08cb1a98-e904-5bf1-933c-d5a72c85e98d",
+      "name": "Load Client",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Security + tenant gate. Every webhook must carry the client's secret.\nconst n = $('Normalize').first().json;\nconst row = $input.first().json;\nconst client = row.client || null;\nconst settings = row.settings || {};\nconst REQUIRE_CONTACT = true;\nconst REQUIRE_AI = true;\nlet reason = '';\nif (!n.location_id) reason = 'missing location_id';\nelse if (!client) reason = 'unknown location_id';\nelse if (client.status !== 'active') reason = 'client status is ' + client.status;\nelse if (!n.secret || n.secret !== client.webhook_secret) reason = 'bad or missing secret';\nelse if (REQUIRE_CONTACT && !n.contact_id) reason = 'missing contact_id';\nelse if (REQUIRE_AI && !client.ai_enabled) reason = 'AI disabled for this client';\nconst ok = !reason;\nconst ctx = client ? {\n  location_id: client.location_id,\n  contact_id: n.contact_id,\n  token: client.ghl_token,\n  base: settings.ghl_api_base,\n  ver: settings.ghl_version,\n  ver_conv: settings.ghl_version_conversations,\n  ver_cal: settings.ghl_version_calendars || settings.ghl_version_conversations,\n  llm_base: settings.llm_api_base,\n  model: client.ai_model || settings.default_model,\n} : {};\nreturn [{ json: { ok, reason, route: ok ? 0 : 1, ctx, client, settings, input: n } }];\n"
+      },
+      "id": "58c5dbf5-d8a4-568f-ab4d-a4f4c1291bab",
+      "name": "Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.route }}"
+      },
+      "id": "f18dfe49-27a6-5ef9-9bbd-66634fd9be47",
+      "name": "Allowed?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO lce.events (location_id, contact_id, workflow, event_type, status, detail)\nSELECT x.location_id, x.contact_id, x.workflow, x.event_type, x.status, x.detail\nFROM jsonb_to_record($1::jsonb) AS x(location_id text, contact_id text, workflow text, event_type text, status text, detail jsonb)\nRETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ location_id: $('Gate').first().json.input.location_id || null, contact_id: $('Gate').first().json.input.contact_id || null, workflow: 'LCE-02', event_type: $('Gate').first().json.input.event, status: 'rejected', detail: { reason: $('Gate').first().json.reason } }) ] }}"
+        }
+      },
+      "id": "d91743b4-4dd0-5473-95dd-ed0760bf39a7",
+      "name": "Log Rejected",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1200,
+        300.0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/contacts/{{ $('Gate').first().json.ctx.contact_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "0d83863c-9e74-5a8d-add4-8944de38233b",
+      "name": "GHL Get Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfValue = (contact, map, key) => {\n  const id = (map || {})[key];\n  if (!id) return '';\n  const f = (contact.customFields || []).find(x => x.id === id);\n  if (!f) return '';\n  const v = f.value ?? f.fieldValue ?? f.field_value ?? '';\n  return Array.isArray(v) ? v.join(', ') : String(v);\n};\nconst toolInput = (resp, name) => {\n  const part = (resp.content || []).find(p => p.type === 'tool_use' && p.name === name);\n  if (!part) throw new Error('Claude did not call ' + name + ': ' + JSON.stringify(resp).slice(0, 400));\n  return part.input || {};\n};\nconst fill = (tpl, vars) => tpl.replace(/{{(\\w+)}}/g, (_, k) => (vars[k] === undefined || vars[k] === null || vars[k] === '') ? 'n/a' : String(vars[k]));\nconst localTime = (tz) => new Date().toLocaleString('en-AU', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });\nconst fmtSlot = (iso, tz) => new Date(iso).toLocaleString('en-AU', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });\nconst list = (a) => Array.isArray(a) ? a.join('; ') : (a || 'n/a');\n\nconst g = $('Gate').first().json;\nconst c = g.client;\nconst contact = $input.first().json.contact || {};\nconst map = c.custom_field_map || {};\nconst q = c.qualification_rules || {};\nconst SYSTEM = \"You are the lead qualification analyst for {{business_name}}, an Australian business ({{industry}}).\\nA new enquiry has just come in. Your job is to score it so the team knows who to call first.\\nYou do not talk to the lead. You only call the record_qualification tool once.\\n\\nSERVICE AREA\\n{{service_area}}\\n\\nWHAT THE BUSINESS DOES AND DOES NOT DO\\n{{business_context}}\\n\\nQUALIFICATION RULES\\nIdeal lead: {{ideal_lead}}\\nHot signals: {{hot_signals}}\\nDisqualifiers: {{disqualifiers}}\\nInformation we need before booking: {{required_info}}\\n\\nHOW TO SCORE (0-100)\\n- Start at 50.\\n- Add points for each hot signal that is clearly present (about 10 each).\\n- Take points off for missing required information (about 5 each) and for vague or one-word enquiries.\\n- If a disqualifier is clearly present, score 15 or lower and set disqualified to true.\\n- If you are unsure whether a suburb is inside the service area, do not disqualify. Add \\\"confirm suburb\\\" to missing_info.\\n- Judge only from the data given. Never invent details about the lead.\\n\\nOUTPUT RULES\\n- summary: two short sentences a salesperson can read in five seconds. Plain Australian English.\\n- first_question: one short, friendly SMS question (under 160 characters) that asks for the single most useful missing detail. No greeting, no sign-off, no prices, no emojis.\\n- service_type: short label such as \\\"Solar + battery\\\" or \\\"Hot water replacement\\\". Use \\\"Unknown\\\" if not stated.\\n\";\nconst system = fill(SYSTEM, {\n  business_name: c.business_name, industry: c.industry, service_area: c.service_area,\n  business_context: c.business_context, ideal_lead: q.ideal_lead, hot_signals: list(q.hot_signals),\n  disqualifiers: list(q.disqualifiers), required_info: list(q.required_info),\n});\n// Data minimisation: the model never sees the phone number or email address.\nconst lead = [\n  'First name: ' + (contact.firstName || 'unknown'),\n  'Suburb / city: ' + [contact.city, contact.state, contact.postalCode].filter(Boolean).join(' '),\n  'Source: ' + [contact.source, cfValue(contact, map, 'lce_source_detail')].filter(Boolean).join(' / '),\n  'Service wanted: ' + cfValue(contact, map, 'lce_service_type'),\n  'Enquiry text: ' + cfValue(contact, map, 'lce_enquiry'),\n  'Timeframe: ' + cfValue(contact, map, 'lce_timeframe'),\n  'Owner / renter / property: ' + cfValue(contact, map, 'lce_property_type'),\n  'Budget / bills: ' + cfValue(contact, map, 'lce_budget'),\n  'Has phone: ' + (contact.phone ? 'yes' : 'no') + ', has email: ' + (contact.email ? 'yes' : 'no'),\n].join('\\n');\nconst request = {\n  model: g.ctx.model,\n  max_tokens: 1024,\n  system,\n  tools: [{\"name\": \"record_qualification\", \"description\": \"Record the qualification result for this lead.\", \"input_schema\": {\"type\": \"object\", \"properties\": {\"score\": {\"type\": \"integer\", \"minimum\": 0, \"maximum\": 100}, \"disqualified\": {\"type\": \"boolean\"}, \"reasons\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"2-4 short reasons for the score\"}, \"service_type\": {\"type\": \"string\"}, \"suburb\": {\"type\": \"string\"}, \"timeframe\": {\"type\": \"string\"}, \"property_type\": {\"type\": \"string\"}, \"missing_info\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"first_question\": {\"type\": \"string\"}, \"summary\": {\"type\": \"string\"}}, \"required\": [\"score\", \"disqualified\", \"reasons\", \"service_type\", \"missing_info\", \"first_question\", \"summary\"]}}],\n  tool_choice: { type: 'tool', name: 'record_qualification' },\n  messages: [{ role: 'user', content: 'NEW ENQUIRY\\n' + lead }],\n};\nreturn [{ json: { request, lead } }];\n"
+      },
+      "id": "6e1d68bc-d580-540c-9358-c26db3eb8f99",
+      "name": "Build Qualification Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Gate').first().json.ctx.llm_base }}/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "8b8f1041-6730-5096-96c6-7ff5d0b0c459",
+      "name": "Claude Qualify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        0
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "LCEanthropic0001",
+          "name": "LCE Anthropic"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfValue = (contact, map, key) => {\n  const id = (map || {})[key];\n  if (!id) return '';\n  const f = (contact.customFields || []).find(x => x.id === id);\n  if (!f) return '';\n  const v = f.value ?? f.fieldValue ?? f.field_value ?? '';\n  return Array.isArray(v) ? v.join(', ') : String(v);\n};\nconst toolInput = (resp, name) => {\n  const part = (resp.content || []).find(p => p.type === 'tool_use' && p.name === name);\n  if (!part) throw new Error('Claude did not call ' + name + ': ' + JSON.stringify(resp).slice(0, 400));\n  return part.input || {};\n};\nconst fill = (tpl, vars) => tpl.replace(/{{(\\w+)}}/g, (_, k) => (vars[k] === undefined || vars[k] === null || vars[k] === '') ? 'n/a' : String(vars[k]));\nconst localTime = (tz) => new Date().toLocaleString('en-AU', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });\nconst fmtSlot = (iso, tz) => new Date(iso).toLocaleString('en-AU', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });\nconst list = (a) => Array.isArray(a) ? a.join('; ') : (a || 'n/a');\n\n// The model suggests a score. The tier thresholds are ours, not the model's.\nconst g = $('Gate').first().json;\nconst c = g.client;\nconst resp = $input.first().json;\nconst r = toolInput(resp, 'record_qualification');\nconst contact = $('GHL Get Contact').first().json.contact || {};\nconst map = c.custom_field_map || {};\nconst score = Math.max(0, Math.min(100, Math.round(Number(r.score) || 0)));\nconst tier = r.disqualified ? 'disqualified' : score >= 75 ? 'hot' : score >= 45 ? 'warm' : 'cold';\nconst VK = g.settings.ghl_cf_value_key || 'field_value';\nconst fields = [];\nconst set = (k, v) => { if (map[k] && v !== undefined && v !== null && String(v).trim() !== '') fields.push({ id: map[k], [VK]: String(v).slice(0, 2000) }); };\nconst fillBlank = (k, v) => { if (!cfValue(contact, map, k) && v && !/^(unknown|n\\/a)$/i.test(v)) set(k, v); };\nset('lce_ai_score', score);\nset('lce_ai_tier', tier);\nset('lce_ai_summary', r.summary + (r.missing_info && r.missing_info.length ? ' Missing: ' + r.missing_info.join(', ') + '.' : ''));\nfillBlank('lce_service_type', r.service_type);\nfillBlank('lce_timeframe', r.timeframe);\nfillBlank('lce_property_type', r.property_type);\nconst tags_add = ['lce-ai-' + (tier === 'disqualified' ? 'disq' : tier)];\nconst stage_target = (tier === 'hot' || tier === 'warm') && (!r.missing_info || r.missing_info.length === 0) ? 'qualified' : 'contacted';\nreturn [{ json: {\n  score, tier, fields, tags_add, stage_target, opp_status: null,\n  contact_name: [contact.firstName, contact.lastName].filter(Boolean).join(' '),\n  service_type: cfValue(contact, map, 'lce_service_type') || r.service_type,\n  result: r,\n  log: {\n    location_id: g.ctx.location_id, contact_id: g.ctx.contact_id, kind: 'qualify',\n    inbound_text: $('Build Qualification Request').first().json.lead,\n    intent: tier, confidence: score / 100, action: 'score', reply_text: r.first_question, guardrail: null,\n    model: resp.model || g.ctx.model, tokens_in: (resp.usage || {}).input_tokens || null, tokens_out: (resp.usage || {}).output_tokens || null,\n    raw: r,\n  },\n} }];\n"
+      },
+      "id": "4b7c2281-2931-5a88-92d8-88c4b306f11e",
+      "name": "Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Gate').first().json.ctx.base }}/contacts/{{ $('Gate').first().json.ctx.contact_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ customFields: $('Decision').first().json.fields }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "8296b2d9-5529-56a8-bd1d-dfe97c0c1b90",
+      "name": "GHL Update Fields",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Gate').first().json.ctx.base }}/contacts/{{ $('Gate').first().json.ctx.contact_id }}/tags",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: $('Decision').first().json.tags_add }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "1c116d5b-186d-5d9d-8777-72c593ee38a8",
+      "name": "GHL Add Tags",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/opportunities/search?location_id={{ $('Gate').first().json.ctx.location_id }}&contact_id={{ $('Gate').first().json.ctx.contact_id }}&pipeline_id={{ $('Gate').first().json.client.pipeline_id }}&status=open",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "91137a5c-1cf3-5242-b719-03ea684f11d5",
+      "name": "GHL Find Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $('Decision').first().json;\nconst g = $('Gate').first().json;\nconst order = [\"new_lead\", \"contacted\", \"engaged\", \"qualified\", \"booked\", \"no_show\", \"assessed\", \"quote_sent\", \"nurture\"];\nconst stageMap = g.client.stage_map || {};\nconst idToKey = Object.fromEntries(Object.entries(stageMap).map(([k, v]) => [v, k]));\nconst opps = ($input.first().json.opportunities || []).filter(o => (o.status || 'open') === 'open');\nconst opp = opps[0];\nlet route = 2, body = {}, note = '';\nif (opp) {\n  const currentKey = idToKey[opp.pipelineStageId] || '';\n  const ci = order.indexOf(currentKey);\n  const ti = d.stage_target ? order.indexOf(d.stage_target) : -1;\n  if (d.opp_status) {\n    body = { status: d.opp_status };\n    route = 0; note = 'status -> ' + d.opp_status;\n  } else if (d.stage_target === 'nurture' || d.stage_target === 'booked') {\n    if (currentKey !== d.stage_target) { body = { pipelineStageId: stageMap[d.stage_target] }; route = 0; note = currentKey + ' -> ' + d.stage_target; }\n  } else if (ti > ci || (currentKey === 'nurture' && d.stage_target) || (currentKey === 'no_show' && d.stage_target === 'engaged')) {\n    body = { pipelineStageId: stageMap[d.stage_target] }; route = 0; note = currentKey + ' -> ' + d.stage_target;\n  } else {\n    note = 'no move (' + currentKey + ' is at or past ' + d.stage_target + ')';\n  }\n} else if (d.stage_target && !d.opp_status && g.client.pipeline_id) {\n  route = 1; note = 'create at ' + d.stage_target;\n  body = {\n    pipelineId: g.client.pipeline_id,\n    locationId: g.ctx.location_id,\n    contactId: g.ctx.contact_id,\n    pipelineStageId: stageMap[d.stage_target],\n    status: 'open',\n    name: (d.contact_name || 'Lead') + ' - ' + (d.service_type || g.client.business_name),\n  };\n}\nreturn [{ json: { route, opportunity_id: opp ? opp.id : null, body, note } }];\n"
+      },
+      "id": "d951950c-d891-582d-a572-e4a28d5fc5ef",
+      "name": "Plan Opportunity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ $json.route }}"
+      },
+      "id": "48348ae6-3cae-5ebc-b7f9-dc3c6e932ce9",
+      "name": "Opportunity Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Gate').first().json.ctx.base }}/opportunities/{{ $json.opportunity_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "e5935f9a-82d3-5815-aba6-cf928633bb38",
+      "name": "GHL Update Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        -160.0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Gate').first().json.ctx.base }}/opportunities/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "048ade6e-943b-5aa5-af37-68dcf72539ba",
+      "name": "GHL Create Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        160.0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO lce.ai_decisions (location_id, contact_id, kind, inbound_text, intent, confidence, action, reply_text, guardrail, model, tokens_in, tokens_out, raw)\nSELECT x.location_id, x.contact_id, x.kind, x.inbound_text, x.intent, x.confidence, x.action, x.reply_text, x.guardrail, x.model, x.tokens_in, x.tokens_out, x.raw\nFROM jsonb_to_record($1::jsonb) AS x(location_id text, contact_id text, kind text, inbound_text text, intent text, confidence numeric,\n     action text, reply_text text, guardrail text, model text, tokens_in int, tokens_out int, raw jsonb)\nRETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($('Decision').first().json.log) ] }}"
+        }
+      },
+      "id": "7d08041f-b84e-53b0-b81e-31de0fc44bbc",
+      "name": "Log Decision",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3600,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## LCE-02 AI Lead Qualification\nTrigger: GHL **WF01 Speed to Lead** webhook -> `/webhook/lce/new-lead` (custom data: event, location_id, contact_id, secret).\n1. Gate checks the client and secret.\n2. Claude (tool call `record_qualification`) scores 0-100. Tier thresholds are fixed in code: hot >= 75, warm >= 45.\n3. Writes LCE AI Score / Tier / Summary, adds tag `lce-ai-hot|warm|cold|disq` (hot triggers **WF09** sales alert).\n4. Moves the opportunity forward only (Qualified when nothing is missing).",
+        "height": 240,
+        "width": 760
+      },
+      "id": "a856f2ef-5d89-5d14-92c7-0544a36a027d",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -360.0
+      ]
+    }
+  ],
+  "connections": {
+    "GHL New Lead": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "Load Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Client": {
+      "main": [
+        [
+          {
+            "node": "Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate": {
+      "main": [
+        [
+          {
+            "node": "Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed?": {
+      "main": [
+        [
+          {
+            "node": "GHL Get Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Get Contact": {
+      "main": [
+        [
+          {
+            "node": "Build Qualification Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Qualification Request": {
+      "main": [
+        [
+          {
+            "node": "Claude Qualify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Qualify": {
+      "main": [
+        [
+          {
+            "node": "Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision": {
+      "main": [
+        [
+          {
+            "node": "GHL Update Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Update Fields": {
+      "main": [
+        [
+          {
+            "node": "GHL Add Tags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Add Tags": {
+      "main": [
+        [
+          {
+            "node": "GHL Find Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Find Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Plan Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Opportunity Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Opportunity Action": {
+      "main": [
+        [
+          {
+            "node": "GHL Update Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GHL Create Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Update Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Log Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Create Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Log Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "LCE99errorHandlr"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "lce": {
+      "description": "Called by GHL WF01 for every new lead. Claude scores the lead, the engine writes score/tier/summary to the contact, tags it and moves the opportunity."
+    }
+  },
+  "active": false,
+  "tags": []
+}

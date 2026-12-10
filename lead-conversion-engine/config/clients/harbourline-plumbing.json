@@ -1,0 +1,51 @@
+{
+  "location_id": "PASTE_SUB_ACCOUNT_LOCATION_ID",
+  "ghl_token": "pit-PASTE_PRIVATE_INTEGRATION_TOKEN",
+  "client_slug": "harbourline-plumbing",
+  "business_name": "Harbourline Plumbing & Gas",
+  "industry": "Residential plumbing, gas fitting and hot water",
+  "timezone": "Australia/Sydney",
+  "ai_agent_name": "Josh",
+  "owner_name": "Kerry",
+  "business_phone": "(02) 5550 8810",
+  "booking_link": "https://example.com/book/harbourline-visit",
+  "review_link": "https://example.com/review/harbourline-plumbing",
+  "dbr_topic": "getting your hot water system checked before it lets you down",
+  "service_area": "Sydney: Inner West, Eastern Suburbs, Lower North Shore, Northern Beaches, Hills District and Parramatta. No Blue Mountains, Central Coast or Wollongong.",
+  "business_hours": "Mon-Fri 7am-5pm, Sat 8am-1pm (Sydney time). Emergency call-outs 24/7 by phone only.",
+  "appointment_minutes": 60,
+  "business_context": "Harbourline Plumbing & Gas is a Sydney plumbing business (fictional demo business).\n\nSERVICES\n- Blocked drains (CCTV camera inspection and hydro jetting).\n- Hot water: repairs and replacement of electric, gas and heat pump systems.\n- Leak detection and burst pipes.\n- Gas fitting: cooktops, heaters, gas leak checks.\n- Toilets, taps, and bathroom or kitchen renovation plumbing.\n- Backflow testing for homes and small businesses.\n\nWE DO NOT DO\n- New home builds or large commercial projects.\n- Roofing or guttering.\n- Pool plumbing.\n- Anything outside the service area.\n\nHOW WE WORK\n- Non-urgent jobs: a plumber visits to inspect and quote. The booked visit is a 60 minute window.\n- Urgent jobs (no hot water, blocked toilet, active leak): same-day where possible. Call the office.\n- Emergencies (gas smell, burst pipe flooding, sewage overflow): must call the office number now, not text.\n- All work comes with a written quote before we start. 12-month workmanship warranty.\n\nPRICING POLICY\n- Never quote job prices by message. We charge a call-out fee that is confirmed when the visit is booked by the office. Hot water replacement quotes depend on the unit, access and gas or electric connection.\n\nFAQ\n- Licensed and insured in NSW.\n- Payment by card or bank transfer on completion.\n- Seniors discount available, confirmed by the office.",
+  "qualification_rules": {
+    "ideal_lead": "Home owner or property manager in the service area with a hot water, drain, leak or gas job that needs doing in the next 2 weeks.",
+    "hot_signals": [
+      "no hot water",
+      "blocked toilet or drain now",
+      "active leak",
+      "hot water system replacement",
+      "property manager with several properties",
+      "asks to book"
+    ],
+    "disqualifiers": [
+      "outside service area",
+      "new home build",
+      "pool plumbing",
+      "roofing or guttering",
+      "wants a DIY price list only"
+    ],
+    "required_info": [
+      "job type",
+      "suburb",
+      "how urgent",
+      "owner, tenant or property manager"
+    ],
+    "min_confidence": 0.55,
+    "allow_price_quotes": false,
+    "booking_noun": "a plumber visit to inspect and quote"
+  },
+  "handoff_rules": "GAS SMELL, burst pipe flooding, sewage overflow or any safety risk: tell them to call the office on the business phone immediately (for a gas smell, turn off the gas at the meter if safe and call from outside the house), and hand off. Hand off for insurance claims, strata jobs and complaints about past work.",
+  "dbr_daily_cap": 100,
+  "dbr_batch_size": 25,
+  "default_channel": "SMS",
+  "handoff_user_email": "",
+  "outbound_webhook_url": ""
+}

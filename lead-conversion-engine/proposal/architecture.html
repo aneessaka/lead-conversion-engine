@@ -1,0 +1,122 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LCE architecture</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5b6475; --line:#c9d0dc; --ghl:#1f6feb; --ghl-bg:#eef4ff; --n8n:#d9480f; --n8n-bg:#fff3ec;
+          --ai:#6e40c9; --ai-bg:#f4efff; --db:#0f766e; --db-bg:#e9f8f6; --src-bg:#f6f7f9; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { width:1600px; height:890px; background:#fff; font-family: "Segoe UI", Inter, Arial, sans-serif; color:var(--ink); position:relative; }
+  h1 { position:absolute; left:48px; top:34px; font-size:30px; font-weight:700; letter-spacing:-.3px; }
+  .sub { position:absolute; left:48px; top:78px; font-size:17px; color:var(--muted); }
+  .box { position:absolute; border-radius:14px; padding:18px 20px; }
+  .box h2 { font-size:19px; margin-bottom:4px; }
+  .box .role { font-size:14px; color:var(--muted); margin-bottom:12px; }
+  .chip { display:inline-block; font-size:13px; padding:5px 9px; border-radius:7px; margin:0 5px 6px 0; background:#fff; border:1px solid var(--line); white-space:nowrap; }
+  .chip b { font-weight:700; }
+  .src { left:48px; top:140px; width:230px; height:580px; background:var(--src-bg); border:1.5px solid var(--line); }
+  .src .item { background:#fff; border:1px solid var(--line); border-radius:9px; padding:10px 12px; font-size:14px; margin-bottom:10px; }
+  .ghl { left:330px; top:140px; width:420px; height:580px; background:var(--ghl-bg); border:2px solid var(--ghl); }
+  .ghl h2 { color:var(--ghl); }
+  .n8n { left:880px; top:140px; width:420px; height:580px; background:var(--n8n-bg); border:2px solid var(--n8n); }
+  .n8n h2 { color:var(--n8n); }
+  .ai { left:1350px; top:140px; width:210px; height:200px; background:var(--ai-bg); border:2px solid var(--ai); }
+  .ai h2 { color:var(--ai); }
+  .db { left:1350px; top:370px; width:210px; height:350px; background:var(--db-bg); border:2px solid var(--db); }
+  .db h2 { color:var(--db); }
+  .list { font-size:13.5px; line-height:1.55; }
+  .list div::before { content:"• "; color:var(--muted); }
+  .section { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin:10px 0 6px; }
+  .guard { background:#fff; border:1px dashed var(--n8n); border-radius:9px; padding:10px 12px; font-size:13px; line-height:1.5; margin-top:8px; }
+  .out { position:absolute; top:762px; height:96px; border-radius:12px; border:1.5px solid var(--line); background:#fff; padding:14px 18px; font-size:14px; }
+  .out b { display:block; font-size:15px; margin-bottom:4px; }
+  svg { position:absolute; left:0; top:0; }
+  .lbl { font-size:13px; fill:var(--muted); font-weight:600; }
+  .foot { position:absolute; right:48px; top:44px; font-size:14px; color:var(--muted); text-align:right; line-height:1.5; }
+</style></head>
+<body>
+<h1>Lead Conversion Engine: GoHighLevel + n8n + Claude</h1>
+<div class="sub">One GHL snapshot + one multi-tenant n8n engine. A new client = a sub-account from the snapshot + one config row.</div>
+<div class="foot">60/60 automated end-to-end checks<br>Demo clients: Perth solar · Sydney plumbing</div>
+
+<svg width="1600" height="890">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a6"/></marker>
+    <marker id="o" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d9480f"/></marker>
+    <marker id="b" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f6feb"/></marker>
+  </defs>
+  <line x1="280" y1="400" x2="324" y2="400" stroke="#8a93a6" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="815" y="300" class="lbl" text-anchor="middle">webhooks</text>
+  <line x1="754" y1="318" x2="874" y2="318" stroke="#d9480f" stroke-width="3" marker-end="url(#o)"/>
+  <text x="815" y="342" class="lbl" text-anchor="middle" style="font-size:12px">location_id</text>
+  <text x="815" y="358" class="lbl" text-anchor="middle" style="font-size:12px">+ secret</text>
+  <text x="815" y="532" class="lbl" text-anchor="middle">GHL API v2</text>
+  <line x1="876" y1="550" x2="756" y2="550" stroke="#1f6feb" stroke-width="3" marker-end="url(#b)"/>
+  <text x="815" y="574" class="lbl" text-anchor="middle" style="font-size:12px">reply · book</text>
+  <text x="815" y="590" class="lbl" text-anchor="middle" style="font-size:12px">tag · move stage</text>
+  <line x1="1302" y1="240" x2="1344" y2="240" stroke="#6e40c9" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="1302" y1="540" x2="1344" y2="540" stroke="#0f766e" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="540" y1="722" x2="540" y2="756" stroke="#8a93a6" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="1090" y1="722" x2="1090" y2="756" stroke="#8a93a6" stroke-width="2.5" marker-end="url(#a)"/>
+</svg>
+
+<div class="box src">
+  <h2>Lead sources</h2>
+  <div class="role">Anything that produces a lead</div>
+  <div class="item">Website form &amp; chat widget</div>
+  <div class="item">Facebook / Google lead ads</div>
+  <div class="item">Missed calls</div>
+  <div class="item">Any API / Zapier / Make<br><span style="color:#5b6475;font-size:12.5px">→ LCE-01 intake</span></div>
+  <div class="item">SMS, email, chat, FB, IG, WhatsApp replies</div>
+  <div class="item">Old customer lists (CSV)<br><span style="color:#5b6475;font-size:12.5px">→ reactivation queue</span></div>
+</div>
+
+<div class="box ghl">
+  <h2>GoHighLevel</h2>
+  <div class="role">Timing &amp; delivery · one sub-account per client, all from snapshot LCE v1.x</div>
+  <div class="section">Workflows</div>
+  <span class="chip"><b>WF01</b> Speed to lead</span><span class="chip"><b>WF02</b> 30-day follow-up</span>
+  <span class="chip"><b>WF03</b> Reply → AI</span><span class="chip"><b>WF04</b> Booking + reminders</span>
+  <span class="chip"><b>WF05</b> No-show recovery</span><span class="chip"><b>WF06</b> Quote follow-up</span>
+  <span class="chip"><b>WF07</b> Stalled nudge</span><span class="chip"><b>WF08</b> Reactivation</span>
+  <span class="chip"><b>WF09</b> Hot lead &amp; handoff alerts</span><span class="chip"><b>WF10</b> Missed-call text back</span>
+  <span class="chip"><b>WF11</b> Won / lost</span><span class="chip"><b>WF12</b> Showed</span>
+  <div class="section">Building blocks</div>
+  <div class="list">
+    <div>Pipeline: New → Contacted → Engaged → Qualified → Booked → Assessed → Quote Sent (+ No-Show, Nurture)</div>
+    <div>Calendar the AI books into</div>
+    <div>16 custom fields · 9 custom values · tag switches</div>
+    <div>SMS / email / chat delivery, STOP handling</div>
+  </div>
+</div>
+
+<div class="box n8n">
+  <h2>n8n engine</h2>
+  <div class="role">Thinking &amp; integrations · one instance serves every client</div>
+  <span class="chip"><b>LCE-01</b> Lead intake API</span><span class="chip"><b>LCE-02</b> AI qualification</span>
+  <span class="chip"><b>LCE-03</b> AI reply, booking, handoff</span><span class="chip"><b>LCE-04</b> AI quote &amp; stalled nudge</span>
+  <span class="chip"><b>LCE-05</b> Reactivation upload + paced release</span><span class="chip"><b>LCE-06</b> Client onboarding</span>
+  <span class="chip"><b>LCE-07</b> Won job → job system</span><span class="chip"><b>LCE-99</b> Errors &amp; alerts</span>
+  <div class="guard"><b>Guardrails in code, not just the prompt</b><br>
+    Complaint / emergency / "call me" → human · low confidence → human · books only real offered slots · no prices · STOP without AI · 1 answer per message burst · stays silent once a person takes over · 8 AI replies/day max · forward-only stage moves · phone &amp; email never sent to the AI</div>
+</div>
+
+<div class="box ai">
+  <h2>Claude</h2>
+  <div class="role">Haiku 4.5 default · per-client model</div>
+  <div class="list"><div>Scores leads</div><div>Understands replies</div><div>Writes messages</div><div>Structured tool calls</div></div>
+</div>
+
+<div class="box db">
+  <h2>Postgres</h2>
+  <div class="role">Config &amp; memory</div>
+  <div class="list">
+    <div>Client registry: token, secret, stage &amp; field IDs, knowledge, rules</div>
+    <div>Every AI decision (QA + cost)</div>
+    <div>Idempotency</div>
+    <div>Reactivation queue with daily caps</div>
+    <div>Event &amp; error log</div>
+  </div>
+</div>
+
+<div class="out" style="left:330px; width:420px;"><b>For the client's team</b>Instant replies · booked appointments · hot-lead and handoff alerts with an AI summary and a task</div>
+<div class="out" style="left:880px; width:420px;"><b>Onboarding a new client (~30 min)</b>Snapshot → token → profile JSON → one command checks every stage, field, calendar and secret</div>
+</body></html>

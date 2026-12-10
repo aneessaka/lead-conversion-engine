@@ -1,0 +1,376 @@
+{
+  "id": "LCE01leadIntake0",
+  "name": "LCE-01 Lead Intake API",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lce/intake",
+        "options": {},
+        "responseMode": "responseNode"
+      },
+      "id": "1595ed18-3608-5e1a-b06a-8c2ebefbb7e8",
+      "name": "Lead Intake Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "02bf6708-53db-5cda-a28b-657b16eae30a"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Accepts leads from any source (website form, Facebook/Google lead ads via Zapier/Make,\n// landing pages, call tracking) and maps common field names to one clean shape.\nconst raw = $input.first().json;\nconst b = raw.body || {};\nconst h = raw.headers || {};\nconst q = raw.query || {};\nconst get = (...keys) => {\n  for (const k of keys) {\n    const v = b[k] ?? q[k];\n    if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();\n  }\n  return '';\n};\nlet first = get('first_name', 'firstName', 'fname', 'given_name');\nlet last = get('last_name', 'lastName', 'lname', 'family_name', 'surname');\nconst full = get('full_name', 'fullName', 'name');\nif (!first && full) { const parts = full.split(/\\s+/); first = parts.shift(); last = last || parts.join(' '); }\nreturn [{ json: {\n  client_ref: get('location_id', 'locationId', 'client', 'client_slug'),\n  key: String(h['x-lce-key'] || b.key || q.key || ''),\n  lead: {\n    first_name: first, last_name: last,\n    phone: get('phone', 'mobile', 'phone_number', 'phoneNumber', 'mobile_number'),\n    email: get('email', 'email_address', 'emailAddress').toLowerCase(),\n    suburb: get('suburb', 'city', 'town'),\n    postcode: get('postcode', 'post_code', 'postal_code', 'postalCode', 'zip'),\n    state: get('state', 'region'),\n    address: get('address', 'address1', 'street_address'),\n    service: get('service', 'service_type', 'serviceType', 'interest', 'product'),\n    enquiry: get('message', 'enquiry', 'inquiry', 'comments', 'notes', 'details', 'description'),\n    timeframe: get('timeframe', 'when', 'timeline', 'urgency'),\n    property_type: get('property_type', 'propertyType', 'owner_or_renter', 'ownership'),\n    budget: get('budget', 'monthly_bill', 'power_bill'),\n    source: get('source', 'utm_source', 'platform', 'lead_source') || 'api',\n    source_detail: get('source_detail', 'campaign', 'utm_campaign', 'ad_name', 'form_name'),\n  },\n} }];\n"
+      },
+      "id": "9393d4f3-a3f7-5739-a41e-40f2862129b9",
+      "name": "Normalize Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT $1::text AS requested,\n       (SELECT jsonb_object_agg(key, value) FROM lce.settings) AS settings,\n       (SELECT to_jsonb(c) FROM lce.clients c\n         WHERE c.location_id = $1 OR c.client_slug = $1\n         LIMIT 1) AS client",
+        "options": {
+          "queryReplacement": "={{ [ $json.client_ref ] }}"
+        }
+      },
+      "id": "5ec04515-7255-5a2f-b4c0-6adca556d5d3",
+      "name": "Load Client",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const n = $('Normalize Lead').first().json;\nconst row = $input.first().json;\nconst client = row.client; const settings = row.settings || {};\nconst L = n.lead;\nconst normAU = (p) => {\n  if (!p) return '';\n  let s = String(p).replace(/[^\\d+]/g, '');\n  if (s.startsWith('+')) return s;\n  if (s.startsWith('0061')) return '+' + s.slice(2);\n  if (s.startsWith('61') && s.length === 11) return '+' + s;\n  if (s.startsWith('0') && s.length === 10) return '+61' + s.slice(1);\n  if (s.startsWith('4') && s.length === 9) return '+61' + s;\n  return s.length >= 8 ? s : '';\n};\nconst phone = normAU(L.phone);\nconst emailOk = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(L.email);\nlet error = '';\nif (!n.client_ref) error = 'location_id (or client slug) is required';\nelse if (!client) error = 'unknown client';\nelse if (client.status !== 'active') error = 'client is not active';\nelse if (!n.key || n.key !== client.webhook_secret) error = 'invalid x-lce-key';\nelse if (!phone && !emailOk) error = 'a valid phone or email is required';\nif (error) return [{ json: { route: 1, status_code: error === 'invalid x-lce-key' ? 401 : 400, response: { ok: false, error } } }];\nconst map = client.custom_field_map || {};\nconst VK = settings.ghl_cf_value_key || 'field_value';\nconst cf = [];\nconst add = (k, v) => { if (map[k] && v) cf.push({ id: map[k], [VK]: String(v).slice(0, 2000) }); };\nadd('lce_service_type', L.service); add('lce_enquiry', L.enquiry); add('lce_timeframe', L.timeframe);\nadd('lce_property_type', L.property_type); add('lce_budget', L.budget); add('lce_source_detail', L.source_detail);\nadd('lce_campaign', 'speed_to_lead');\nconst upsert = { locationId: client.location_id, firstName: L.first_name || undefined, lastName: L.last_name || undefined,\n  phone: phone || undefined, email: emailOk ? L.email : undefined, address1: L.address || undefined, city: L.suburb || undefined,\n  postalCode: L.postcode || undefined, state: L.state || undefined, country: 'AU', source: 'LCE ' + L.source, customFields: cf };\nconst srcTag = 'lce-src-' + L.source.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);\nconst ctx = { location_id: client.location_id, token: client.ghl_token, base: settings.ghl_api_base, ver: settings.ghl_version };\nreturn [{ json: { route: 0, ctx, upsert, tags: ['lce-new-lead', srcTag], client_slug: client.client_slug } }];\n"
+      },
+      "id": "10fb44e3-ff9e-59b9-aab5-b0130e416d67",
+      "name": "Validate Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.route }}"
+      },
+      "id": "e259d0ee-a87c-5468-9c43-fb7736162b6b",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Validate Lead').first().json.ctx.base }}/contacts/upsert",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Validate Lead').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Validate Lead').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Validate Lead').first().json.upsert) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "91dac238-2132-5b1e-8489-fe96ffa24f14",
+      "name": "GHL Upsert Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Validate Lead').first().json.ctx.base }}/contacts/{{ $json.contact.id }}/tags",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Validate Lead').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Validate Lead').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: $('Validate Lead').first().json.tags }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "537894c2-b4b0-53c1-9093-a66fd4b255c6",
+      "name": "GHL Add Tags",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const up = $('GHL Upsert Contact').first().json;\nconst v = $('Validate Lead').first().json;\nreturn [{ json: { status_code: 200, response: { ok: true, client: v.client_slug, contact_id: up.contact.id, is_new: up.new === true } } }];\n"
+      },
+      "id": "9cf41736-f991-5a05-b47f-4e4321df6a82",
+      "name": "Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO lce.events (location_id, contact_id, workflow, event_type, status, detail)\nSELECT x.location_id, x.contact_id, x.workflow, x.event_type, x.status, x.detail\nFROM jsonb_to_record($1::jsonb) AS x(location_id text, contact_id text, workflow text, event_type text, status text, detail jsonb)\nRETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ location_id: $('Validate Lead').first().json.ctx.location_id, contact_id: $json.response.contact_id, workflow: 'LCE-01', event_type: 'intake', status: 'ok', detail: $json.response }) ] }}"
+        }
+      },
+      "id": "815e35be-5e4d-5d24-803a-c5be77191f9e",
+      "name": "Log Intake",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1920,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Result').first().json.response) }}",
+        "options": {
+          "responseCode": "={{ 200 }}"
+        }
+      },
+      "id": "3b547cdc-4362-5f7a-a3ef-672a6dc22581",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": "={{ $json.status_code || 200 }}"
+        }
+      },
+      "id": "e100799d-ae69-52e1-b31e-d784d2e190a2",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        300.0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## LCE-01 Lead Intake API\nPOST `/webhook/lce/intake` with header `x-lce-key: <client webhook secret>`.\nBody: `location_id` (or `client` slug), `first_name`, `last_name`, `phone`, `email`, `suburb`, `postcode`, `service`, `message`, `timeframe`, `property_type`, `source`, `source_detail`.\nPhones are normalised to +61. The contact gets tag **lce-new-lead** which starts GHL workflow **WF01 Speed to Lead**.",
+        "height": 200,
+        "width": 720
+      },
+      "id": "a0e040f9-4216-5c51-b955-787982c490d2",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -320.0
+      ]
+    }
+  ],
+  "connections": {
+    "Lead Intake Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead": {
+      "main": [
+        [
+          {
+            "node": "Load Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Client": {
+      "main": [
+        [
+          {
+            "node": "Validate Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Lead": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "GHL Upsert Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Upsert Contact": {
+      "main": [
+        [
+          {
+            "node": "GHL Add Tags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Add Tags": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result": {
+      "main": [
+        [
+          {
+            "node": "Log Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Intake": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "LCE99errorHandlr"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "lce": {
+      "description": "Receives leads from any external source, cleans them, upserts the contact in the right GHL sub-account and tags it lce-new-lead so GHL speed-to-lead fires."
+    }
+  },
+  "active": false,
+  "tags": []
+}

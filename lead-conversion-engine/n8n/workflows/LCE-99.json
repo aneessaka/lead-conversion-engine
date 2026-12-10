@@ -1,0 +1,154 @@
+{
+  "id": "LCE99errorHandlr",
+  "name": "LCE-99 Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "57c4f8c5-2663-5239-8dec-25555a23e8e1",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $input.first().json;\nconst ex = e.execution || {};\nconst wf = e.workflow || {};\nconst err = ex.error || {};\nreturn [{ json: { row: {\n  workflow_name: wf.name || 'unknown', node_name: ex.lastNodeExecuted || (err.node && err.node.name) || '',\n  message: String(err.message || err.description || 'unknown error').slice(0, 1000),\n  execution_id: String(ex.id || ''), execution_url: ex.url || '' } } }];\n"
+      },
+      "id": "d1b55711-bdec-5343-bfb8-a6b0ccb4d982",
+      "name": "Format Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH ins AS (\n  INSERT INTO lce.errors (workflow_name, node_name, message, execution_id, execution_url)\n  SELECT x.workflow_name, x.node_name, x.message, x.execution_id, x.execution_url\n  FROM jsonb_to_record($1::jsonb) AS x(workflow_name text, node_name text, message text, execution_id text, execution_url text)\n  RETURNING id\n)\nSELECT (SELECT id FROM ins) AS id, coalesce((SELECT value FROM lce.settings WHERE key = 'alert_webhook_url'), '') AS alert_url",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json.row) ] }}"
+        }
+      },
+      "id": "3c60385e-77f2-553a-9e27-070cdf277b39",
+      "name": "Save Error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.alert_url ? 0 : 1 }}"
+      },
+      "id": "67edcd06-ee2a-5714-ae02-8debcbed469e",
+      "name": "Alert URL Set?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.alert_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: ':rotating_light: LCE error in ' + $('Format Error').first().json.row.workflow_name + ' / ' + $('Format Error').first().json.row.node_name + ': ' + $('Format Error').first().json.row.message + ' ' + $('Format Error').first().json.row.execution_url, content: 'LCE error in ' + $('Format Error').first().json.row.workflow_name + ': ' + $('Format Error').first().json.row.message }) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "02109915-ea2e-5e3c-84f7-99b3bac74b02",
+      "name": "Send Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        -100.0
+      ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error": {
+      "main": [
+        [
+          {
+            "node": "Save Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Error": {
+      "main": [
+        [
+          {
+            "node": "Alert URL Set?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert URL Set?": {
+      "main": [
+        [
+          {
+            "node": "Send Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "lce": {
+      "description": "Error workflow for every LCE workflow: saves the error to Postgres and posts an alert to Slack/Discord/Teams if alert_webhook_url is set."
+    }
+  },
+  "active": false,
+  "tags": []
+}

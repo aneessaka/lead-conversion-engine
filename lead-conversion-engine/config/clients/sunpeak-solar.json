@@ -1,0 +1,51 @@
+{
+  "location_id": "PASTE_SUB_ACCOUNT_LOCATION_ID",
+  "ghl_token": "pit-PASTE_PRIVATE_INTEGRATION_TOKEN",
+  "client_slug": "sunpeak-solar",
+  "business_name": "Sunpeak Solar & Batteries",
+  "industry": "Residential solar, home battery and EV charger installation",
+  "timezone": "Australia/Perth",
+  "ai_agent_name": "Mia",
+  "owner_name": "Dan",
+  "business_phone": "(08) 5550 4127",
+  "booking_link": "https://example.com/book/sunpeak-assessment",
+  "review_link": "https://example.com/review/sunpeak-solar",
+  "dbr_topic": "adding a battery to your place",
+  "service_area": "Perth metro from Two Rocks to Mandurah and out to the Hills (Kalamunda, Mundaring). No regional WA.",
+  "business_hours": "Mon-Fri 7:30am-5pm, Sat 8am-12pm (Perth time). Closed Sundays and public holidays.",
+  "appointment_minutes": 60,
+  "business_context": "Sunpeak Solar & Batteries is a Perth solar installer (fictional demo business).\n\nSERVICES\n- Residential solar panel systems, typically 6.6kW to 13kW.\n- Home batteries added to new or existing solar.\n- EV charger installs for homes that already have solar.\n- Solar system health checks and panel cleaning for existing customers.\n\nWE DO NOT DO\n- Commercial or farm systems over 30kW.\n- Off-grid systems.\n- Repairs on systems installed by other companies (health checks only).\n- Anything outside the Perth metro service area.\n\nHOW WE SELL\n- Every quote starts with a free 45-60 minute in-home assessment. Dan or a senior consultant checks the roof, switchboard and recent power bills.\n- Customers should have their last two power bills handy for the assessment.\n- Written quote is emailed within 48 hours of the assessment.\n- Install lead time is usually 2-4 weeks after deposit.\n\nPRICING POLICY\n- Never quote prices, rebate amounts or payback periods by message. Prices depend on roof, switchboard and usage. Say the assessment is free and the written quote shows exact figures and any rebates they qualify for.\n\nFAQ\n- Brands: Tier 1 panels and a choice of 2-3 battery brands, confirmed at the assessment.\n- Warranty: product warranties from the manufacturer plus a 10-year Sunpeak workmanship warranty.\n- Finance: finance options are available and explained at the assessment. Do not promise approval.\n- Renters: need the owner's written approval before we can quote.",
+  "qualification_rules": {
+    "ideal_lead": "Home owner in the Perth metro service area wanting solar, a battery or solar plus battery in the next 3 months.",
+    "hot_signals": [
+      "owns the home",
+      "wants install within 3 months",
+      "high power bills (over $400 a quarter)",
+      "already has quotes and wants to compare",
+      "wants battery added to existing solar",
+      "asks to book"
+    ],
+    "disqualifiers": [
+      "outside Perth metro service area",
+      "renter without owner approval",
+      "commercial system over 30kW",
+      "off-grid",
+      "wants a repair on another company's system"
+    ],
+    "required_info": [
+      "service wanted",
+      "suburb",
+      "owner or renter",
+      "timeframe"
+    ],
+    "min_confidence": 0.55,
+    "allow_price_quotes": false,
+    "booking_noun": "a free in-home assessment"
+  },
+  "handoff_rules": "Hand to a human if the lead mentions an existing system fault with sparks, burning smell or tripping safety switch (tell them to switch the system off at the isolator and call a licensed electrician if unsafe). Hand to a human for strata or body corporate approval questions and for any complaint about a past Sunpeak install.",
+  "dbr_daily_cap": 80,
+  "dbr_batch_size": 20,
+  "default_channel": "SMS",
+  "handoff_user_email": "",
+  "outbound_webhook_url": ""
+}

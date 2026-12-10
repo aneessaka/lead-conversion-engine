@@ -1,0 +1,440 @@
+{
+  "id": "LCE07wonJobSync0",
+  "name": "LCE-07 Won Job Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lce/opportunity-won",
+        "options": {}
+      },
+      "id": "95aa4f77-3018-5b73-9801-0736ef413038",
+      "name": "GHL Opportunity Won",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "525826a8-b4ae-5f75-8edc-a9b215195ed6"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst b = raw.body || raw;\nconst cd = b.customData || b.custom_data || {};\nconst headers = raw.headers || {};\nconst pick = (...vals) => {\n  for (const v of vals) {\n    if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();\n  }\n  return '';\n};\nreturn [{\n  json: {\n    location_id: pick(cd.location_id, b.location_id, b.locationId, b.location && b.location.id),\n    contact_id: pick(cd.contact_id, b.contact_id, b.contactId, b.contact && b.contact.id, b.id),\n    secret: pick(cd.secret, b.secret, headers['x-lce-secret']),\n    event: pick(cd.event, b.event, 'unknown'),\n    message_body: pick(cd.message_body, b.message && b.message.body),\n    reason: pick(cd.reason, b.reason),\n    received_at: new Date().toISOString(),\n  },\n}];\n"
+      },
+      "id": "c80dd665-a6eb-5f99-bb6e-0f6707e6d7a0",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT $1::text AS requested,\n       (SELECT jsonb_object_agg(key, value) FROM lce.settings) AS settings,\n       (SELECT to_jsonb(c) FROM lce.clients c\n         WHERE c.location_id = $1 OR c.client_slug = $1\n         LIMIT 1) AS client",
+        "options": {
+          "queryReplacement": "={{ [ $json.location_id ] }}"
+        }
+      },
+      "id": "6c4fbf2a-21eb-502a-b334-860449dc27e2",
+      "name": "Load Client",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Security + tenant gate. Every webhook must carry the client's secret.\nconst n = $('Normalize').first().json;\nconst row = $input.first().json;\nconst client = row.client || null;\nconst settings = row.settings || {};\nconst REQUIRE_CONTACT = true;\nconst REQUIRE_AI = false;\nlet reason = '';\nif (!n.location_id) reason = 'missing location_id';\nelse if (!client) reason = 'unknown location_id';\nelse if (client.status !== 'active') reason = 'client status is ' + client.status;\nelse if (!n.secret || n.secret !== client.webhook_secret) reason = 'bad or missing secret';\nelse if (REQUIRE_CONTACT && !n.contact_id) reason = 'missing contact_id';\nelse if (REQUIRE_AI && !client.ai_enabled) reason = 'AI disabled for this client';\nconst ok = !reason;\nconst ctx = client ? {\n  location_id: client.location_id,\n  contact_id: n.contact_id,\n  token: client.ghl_token,\n  base: settings.ghl_api_base,\n  ver: settings.ghl_version,\n  ver_conv: settings.ghl_version_conversations,\n  ver_cal: settings.ghl_version_calendars || settings.ghl_version_conversations,\n  llm_base: settings.llm_api_base,\n  model: client.ai_model || settings.default_model,\n} : {};\nreturn [{ json: { ok, reason, route: ok ? 0 : 1, ctx, client, settings, input: n } }];\n"
+      },
+      "id": "9255ab16-ed97-5061-a87a-c0ea96a96f03",
+      "name": "Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.route }}"
+      },
+      "id": "07beb4c2-1377-57ab-b280-88e5d59da11a",
+      "name": "Allowed?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO lce.events (location_id, contact_id, workflow, event_type, status, detail)\nSELECT x.location_id, x.contact_id, x.workflow, x.event_type, x.status, x.detail\nFROM jsonb_to_record($1::jsonb) AS x(location_id text, contact_id text, workflow text, event_type text, status text, detail jsonb)\nRETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ location_id: $('Gate').first().json.input.location_id || null, contact_id: $('Gate').first().json.input.contact_id || null, workflow: 'LCE-07', event_type: $('Gate').first().json.input.event, status: 'rejected', detail: { reason: $('Gate').first().json.reason } }) ] }}"
+        }
+      },
+      "id": "f3901f12-234a-5df4-9a7b-058cd9b728b2",
+      "name": "Log Rejected",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1200,
+        300.0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $('Gate').first().json.client.outbound_webhook_url ? 0 : 1 }}"
+      },
+      "id": "cdad453d-86f8-5d98-832a-2f1c5bc0f484",
+      "name": "Has Outbound URL?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/contacts/{{ $('Gate').first().json.ctx.contact_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "758bbdab-8529-5fca-80c8-8e4d9c936460",
+      "name": "GHL Get Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        -100.0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Gate').first().json.ctx.base }}/opportunities/search?location_id={{ $('Gate').first().json.ctx.location_id }}&contact_id={{ $('Gate').first().json.ctx.contact_id }}&status=won",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Gate').first().json.ctx.token }}"
+            },
+            {
+              "name": "Version",
+              "value": "={{ $('Gate').first().json.ctx.ver }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "46e460d4-6c7e-5773-9acd-a1d29404e406",
+      "name": "GHL Find Won Opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        -100.0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfValue = (contact, map, key) => {\n  const id = (map || {})[key];\n  if (!id) return '';\n  const f = (contact.customFields || []).find(x => x.id === id);\n  if (!f) return '';\n  const v = f.value ?? f.fieldValue ?? f.field_value ?? '';\n  return Array.isArray(v) ? v.join(', ') : String(v);\n};\nconst toolInput = (resp, name) => {\n  const part = (resp.content || []).find(p => p.type === 'tool_use' && p.name === name);\n  if (!part) throw new Error('Claude did not call ' + name + ': ' + JSON.stringify(resp).slice(0, 400));\n  return part.input || {};\n};\nconst fill = (tpl, vars) => tpl.replace(/{{(\\w+)}}/g, (_, k) => (vars[k] === undefined || vars[k] === null || vars[k] === '') ? 'n/a' : String(vars[k]));\nconst localTime = (tz) => new Date().toLocaleString('en-AU', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });\nconst fmtSlot = (iso, tz) => new Date(iso).toLocaleString('en-AU', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });\nconst list = (a) => Array.isArray(a) ? a.join('; ') : (a || 'n/a');\n\nconst g = $('Gate').first().json;\nconst c = g.client;\nconst contact = $('GHL Get Contact').first().json.contact || {};\nconst map = c.custom_field_map || {};\nconst opps = ($input.first().json.opportunities || []).filter((o) => o.status === 'won')\n  .sort((a, b) => new Date(b.lastStatusChangeAt || b.updatedAt || 0) - new Date(a.lastStatusChangeAt || a.updatedAt || 0));\nconst opp = opps[0] || {};\nconst payload = {\n  event: 'job_won', source: 'lead-conversion-engine', client: c.client_slug, business_name: c.business_name,\n  customer: { first_name: contact.firstName || '', last_name: contact.lastName || '', phone: contact.phone || '', email: contact.email || '',\n    address: { line1: contact.address1 || '', suburb: contact.city || '', state: contact.state || '', postcode: contact.postalCode || '', country: 'AU' } },\n  job: { title: opp.name || cfValue(contact, map, 'lce_service_type') || 'New job', service_type: cfValue(contact, map, 'lce_service_type'),\n    description: cfValue(contact, map, 'lce_enquiry'), value: opp.monetaryValue || cfValue(contact, map, 'lce_quote_value') || null,\n    ghl_opportunity_id: opp.id || null, ghl_contact_id: contact.id, won_at: new Date().toISOString() },\n  notes: cfValue(contact, map, 'lce_ai_summary'),\n};\nreturn [{ json: { payload } }];\n"
+      },
+      "id": "9b1009e7-2d8c-5159-960e-ef4e131d238d",
+      "name": "Build Job Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        -100.0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Gate').first().json.client.outbound_webhook_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "5bb46065-0c56-541b-889f-3412ec6443ae",
+      "name": "Push To Job System",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        -100.0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO lce.events (location_id, contact_id, workflow, event_type, status, detail)\nSELECT x.location_id, x.contact_id, x.workflow, x.event_type, x.status, x.detail\nFROM jsonb_to_record($1::jsonb) AS x(location_id text, contact_id text, workflow text, event_type text, status text, detail jsonb)\nRETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ location_id: $('Gate').first().json.input.location_id || null, contact_id: $('Gate').first().json.input.contact_id || null, workflow: 'LCE-07', event_type: $('Gate').first().json.input.event, status: ($json.statusCode >= 200 && $json.statusCode < 300 ? 'ok' : 'failed'), detail: { http_status: $json.statusCode, response: JSON.stringify($json.body || '').slice(0, 300) } }) ] }}"
+        }
+      },
+      "id": "dcbfe8eb-c799-55b0-91ba-d320951d0abc",
+      "name": "Log Sync",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2400,
+        -100.0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO lce.events (location_id, contact_id, workflow, event_type, status, detail)\nSELECT x.location_id, x.contact_id, x.workflow, x.event_type, x.status, x.detail\nFROM jsonb_to_record($1::jsonb) AS x(location_id text, contact_id text, workflow text, event_type text, status text, detail jsonb)\nRETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify({ location_id: $('Gate').first().json.input.location_id || null, contact_id: $('Gate').first().json.input.contact_id || null, workflow: 'LCE-07', event_type: $('Gate').first().json.input.event, status: 'skipped', detail: { reason: 'no outbound_webhook_url set' } }) ] }}"
+        }
+      },
+      "id": "67c89fea-c769-5790-8c93-83fb3653d15e",
+      "name": "Log No URL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1440,
+        200
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "LCEpostgres00001",
+          "name": "LCE Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## LCE-07 Won Job Sync\nTrigger: GHL **WF11 Won / Lost** webhook -> `/webhook/lce/opportunity-won`.\nIf the client has `outbound_webhook_url` set, pushes customer + job details to their job-management system. Otherwise logs and stops.",
+        "height": 170,
+        "width": 640
+      },
+      "id": "f031ce48-6a16-5bd4-89a7-2d06fbc910bc",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -360.0
+      ]
+    }
+  ],
+  "connections": {
+    "GHL Opportunity Won": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "Load Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Client": {
+      "main": [
+        [
+          {
+            "node": "Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate": {
+      "main": [
+        [
+          {
+            "node": "Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed?": {
+      "main": [
+        [
+          {
+            "node": "Has Outbound URL?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Outbound URL?": {
+      "main": [
+        [
+          {
+            "node": "GHL Get Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log No URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Get Contact": {
+      "main": [
+        [
+          {
+            "node": "GHL Find Won Opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL Find Won Opportunity": {
+      "main": [
+        [
+          {
+            "node": "Build Job Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Job Payload": {
+      "main": [
+        [
+          {
+            "node": "Push To Job System",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Push To Job System": {
+      "main": [
+        [
+          {
+            "node": "Log Sync",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "LCE99errorHandlr"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "lce": {
+      "description": "Called by GHL WF11 when an opportunity is marked Won. Pushes a clean job payload to the client's job-management tool (ServiceM8, Tradify, simPRO, Zapier, Make...) if they have one."
+    }
+  },
+  "active": false,
+  "tags": []
+}

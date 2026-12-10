@@ -1,0 +1,123 @@
+{
+  "sunpeak-solar": [
+    {
+      "full_name": "Priya Nair",
+      "phone": "0491 570 313",
+      "email": "priya.nair@example.com",
+      "suburb": "Joondalup",
+      "postcode": "6027",
+      "service": "Solar + battery",
+      "timeframe": "ASAP",
+      "property_type": "Owner occupied",
+      "message": "Bills are over $600 a quarter. We want solar and a battery before summer.",
+      "source": "Facebook Lead Ad",
+      "source_detail": "Summer battery campaign"
+    },
+    {
+      "full_name": "Craig Walsh",
+      "phone": "0491 570 006",
+      "email": "craig.walsh@example.com",
+      "suburb": "Baldivis",
+      "postcode": "6171",
+      "service": "Battery only",
+      "timeframe": "Next 3 months",
+      "property_type": "Owner occupied",
+      "message": "Have 6.6kW panels from 2019. Want to add a battery.",
+      "source": "Website Form",
+      "source_detail": "Battery landing page"
+    },
+    {
+      "full_name": "Mei Chen",
+      "phone": "0491 570 157",
+      "email": "mei.chen@example.com",
+      "suburb": "Geraldton",
+      "postcode": "6530",
+      "service": "Solar",
+      "timeframe": "This year",
+      "property_type": "Owner occupied",
+      "message": "How much for 10kW?",
+      "source": "Google Ads",
+      "source_detail": "solar perth"
+    },
+    {
+      "full_name": "Tegan Roberts",
+      "phone": "0491 570 158",
+      "email": "",
+      "suburb": "Morley",
+      "postcode": "6062",
+      "service": "Solar",
+      "timeframe": "Just researching",
+      "property_type": "Renting",
+      "message": "Landlord might be open to it?",
+      "source": "Facebook Lead Ad",
+      "source_detail": "Summer battery campaign"
+    },
+    {
+      "full_name": "Hamish Kelly",
+      "phone": "0491 570 159",
+      "email": "hamish.kelly@example.com",
+      "suburb": "Subiaco",
+      "postcode": "6008",
+      "service": "EV charger",
+      "timeframe": "Next month",
+      "property_type": "Owner occupied",
+      "message": "Picking up an EV in 5 weeks. Already have solar.",
+      "source": "Website Form",
+      "source_detail": "EV page"
+    }
+  ],
+  "harbourline-plumbing": [
+    {
+      "full_name": "Sarah Khoury",
+      "phone": "0491 570 737",
+      "email": "sarah.khoury@example.com",
+      "suburb": "Marrickville",
+      "postcode": "2204",
+      "service": "Hot water",
+      "timeframe": "Today",
+      "property_type": "Owner",
+      "message": "No hot water since this morning, gas unit about 12 years old.",
+      "source": "Google Local Services",
+      "source_detail": "LSA hot water"
+    },
+    {
+      "full_name": "Brett Mitchell",
+      "phone": "0491 570 910",
+      "email": "brett.mitchell@example.com",
+      "suburb": "Dee Why",
+      "postcode": "2099",
+      "service": "Blocked drain",
+      "timeframe": "This week",
+      "property_type": "Owner",
+      "message": "Kitchen sink draining slow, gurgling in the bathroom too.",
+      "source": "Website Form",
+      "source_detail": "Drains page"
+    },
+    {
+      "full_name": "Linh Tran",
+      "phone": "0491 570 911",
+      "email": "linh.tran@example.com",
+      "suburb": "Wollongong",
+      "postcode": "2500",
+      "service": "Leak",
+      "timeframe": "Soon",
+      "property_type": "Owner",
+      "message": "Water bill doubled, think we have a leak.",
+      "source": "Google Ads",
+      "source_detail": "leak detection sydney"
+    },
+    {
+      "full_name": "Joseph Haddad",
+      "phone": "0491 570 912",
+      "email": "joseph@example.com",
+      "suburb": "Parramatta",
+      "postcode": "2150",
+      "service": "Backflow test",
+      "timeframe": "Next 2 weeks",
+      "property_type": "Property manager (6 properties)",
+      "message": "Need annual backflow tests for a few of our managed properties.",
+      "source": "Website Form",
+      "source_detail": "Commercial page"
+    }
+  ]
+}

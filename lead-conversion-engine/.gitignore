@@ -1,0 +1,5 @@
+docker/.env
+docker/tmp/
+tests/last_e2e_report.json
+__pycache__/
+*.pyc
